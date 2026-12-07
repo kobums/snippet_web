@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Dockerfile과 같은 Node 버전.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # next build가 타입 검사까지 한다.
+      - name: Build
+        run: npm run build
+
+      # 기존 코드에 린트 오류가 남아 있어 아직은 실패해도 통과시킨다. 다 고치면 continue-on-error를 지운다.
+      - name: Lint
+        run: npm run lint
+        continue-on-error: true
