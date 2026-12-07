@@ -37,26 +37,37 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
 
     if (isOpen) {
       window.addEventListener('keydown', handleKeyDown);
-    } else {
-      // 모달이 닫힐 때 검색어와 결과 초기화
-      setQuery('');
-      setResults([]);
-      setPage(1);
-      setHasMore(true);
     }
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
 
-  // Debounce search (first page)
-  useEffect(() => {
-    if (query.trim().length < 2) {
+  // 모달이 닫힐 때 검색어와 결과 초기화
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    if (!isOpen) {
+      setQuery('');
       setResults([]);
       setPage(1);
       setHasMore(true);
-      return;
     }
+  }
+
+  const handleQueryChange = (value: string) => {
+    setQuery(value);
+    // 두 글자 미만이면 검색하지 않으므로 이전 결과와 페이지 상태를 비운다.
+    if (value.trim().length < 2) {
+      setResults([]);
+      setPage(1);
+      setHasMore(true);
+    }
+  };
+
+  // Debounce search (first page)
+  useEffect(() => {
+    if (query.trim().length < 2) return;
 
     const timer = setTimeout(async () => {
       setLoading(true);
@@ -74,6 +85,23 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
 
     return () => clearTimeout(timer);
   }, [query]);
+
+  const loadMoreResults = async () => {
+    if (!hasMore || loadingMore) return;
+
+    setLoadingMore(true);
+    try {
+      const nextPage = page + 1;
+      const data = await searchBooks(query, nextPage);
+      setResults((prev) => [...prev, ...data]);
+      setPage(nextPage);
+      setHasMore(data.length === 10); // 10개 미만이면 더 이상 없음
+    } catch (error) {
+      console.error("Failed to load more books:", error);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   // Infinite scroll - load more when observer target is visible
   useEffect(() => {
@@ -96,23 +124,6 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
       }
     };
   }, [hasMore, loading, loadingMore, query, page]);
-
-  const loadMoreResults = async () => {
-    if (!hasMore || loadingMore) return;
-
-    setLoadingMore(true);
-    try {
-      const nextPage = page + 1;
-      const data = await searchBooks(query, nextPage);
-      setResults((prev) => [...prev, ...data]);
-      setPage(nextPage);
-      setHasMore(data.length === 10); // 10개 미만이면 더 이상 없음
-    } catch (error) {
-      console.error("Failed to load more books:", error);
-    } finally {
-      setLoadingMore(false);
-    }
-  };
 
   const handleAddBook = async (
     book: BookSearchDto,
@@ -205,7 +216,7 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
               type="text"
               placeholder="책 제목이나 저자를 입력하세요"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => handleQueryChange(e.target.value)}
               className="w-full rounded-xl px-4 py-3 transition-all font-light focus:outline-none focus:ring-2
                 bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-primary/40 focus:ring-primary/10
                 dark:bg-white/6 dark:border-white/10 dark:text-[#f0f0f0] dark:placeholder-[#666] dark:focus:border-accent/40 dark:focus:ring-accent/10"

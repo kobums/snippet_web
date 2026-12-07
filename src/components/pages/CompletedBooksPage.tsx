@@ -14,28 +14,32 @@ export default function CompletedBooksPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const { openBookRecord } = useUIStore();
 
-  useEffect(() => {
-    loadBooks();
-  }, []);
+  // 목록을 받아 온다. 로딩 표시는 부르는 쪽에서 켠다.
+  const fetchBooks = () =>
+    getUserBooks()
+      .then(allBooks => {
+        const completed = allBooks.filter(b => b.status === 'completed');
+        // 완독일 기준 최신순 정렬
+        completed.sort((a, b) => {
+          const dateA = a.endDate ? new Date(a.endDate).getTime() : 0;
+          const dateB = b.endDate ? new Date(b.endDate).getTime() : 0;
+          return dateB - dateA;
+        });
+        setBooks(completed);
+      })
+      .catch(e => handleApiError(e, '완독한 책을 불러오는데 실패했습니다.'))
+      .finally(() => setLoading(false));
 
-  const loadBooks = async () => {
-    try {
-      setLoading(true);
-      const allBooks = await getUserBooks();
-      const completed = allBooks.filter(b => b.status === 'completed');
-      // 완독일 기준 최신순 정렬
-      completed.sort((a, b) => {
-        const dateA = a.endDate ? new Date(a.endDate).getTime() : 0;
-        const dateB = b.endDate ? new Date(b.endDate).getTime() : 0;
-        return dateB - dateA;
-      });
-      setBooks(completed);
-    } catch (e) {
-      handleApiError(e, '완독한 책을 불러오는데 실패했습니다.');
-    } finally {
-      setLoading(false);
-    }
+  // 다시 불러오기(기록 모달 닫힘): 스켈레톤을 켜고 받아 온다.
+  const loadBooks = () => {
+    setLoading(true);
+    return fetchBooks();
   };
+
+  // 첫 로딩: loading 초깃값이 true라 따로 켜지 않는다.
+  useEffect(() => {
+    fetchBooks();
+  }, []);
 
   // 기록 모달에서 바꾼 상태/진도를 목록에 반영
   useReloadOnBookModalClose(loadBooks);

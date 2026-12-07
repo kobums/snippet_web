@@ -108,10 +108,25 @@ export default function BookRecordPanel({ books }: BookRecordPanelProps) {
 
   const isSessionTab = activeTab === 'session';
 
+  /* 조회 조건이 바뀌면(첫 렌더 포함 — 초깃값 null) 받아 오는 동안 로딩 표시를 켠다.
+     조건은 아래 두 effect의 의존성과 같고, 조회 자체는 effect가 한다. */
+  const recordQueryKey = `${activeTab}|${selectedYear}|${selectedMonth}|${recordVersion}`;
+  const [requestedRecordKey, setRequestedRecordKey] = useState<string | null>(null);
+  if (requestedRecordKey !== recordQueryKey) {
+    setRequestedRecordKey(recordQueryKey);
+    if (!isSessionTab) setRecordLoading(true);
+  }
+
+  const sessionQueryKey = `${activeTab}|${selectedYear}|${selectedMonth}`;
+  const [requestedSessionKey, setRequestedSessionKey] = useState<string | null>(null);
+  if (requestedSessionKey !== sessionQueryKey) {
+    setRequestedSessionKey(sessionQueryKey);
+    if (isSessionTab) setSessionLoading(true);
+  }
+
   /* 기록 탭: 월별 기록 로딩 */
   useEffect(() => {
     if (isSessionTab) return;
-    setRecordLoading(true);
     getMonthlyRecords(tabToApiType[activeTab as RecordTab], selectedYear, selectedMonth)
       .then(setRecords)
       .catch(e => handleApiError(e, '기록 불러오기 실패'))
@@ -122,7 +137,6 @@ export default function BookRecordPanel({ books }: BookRecordPanelProps) {
   /* 세션 탭: 전체 조회 후 월 필터 */
   useEffect(() => {
     if (!isSessionTab) return;
-    setSessionLoading(true);
     getAllSessions()
       .then(all => {
         setSessions(all.filter(s => {

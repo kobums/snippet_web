@@ -31,21 +31,34 @@ export default function SuggestionModal({ isOpen, onClose }: Props) {
   const [history, setHistory] = useState<SuggestionDto[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
-  useEffect(() => {
-    if (isOpen && tab === 'history') loadHistory();
-  }, [isOpen, tab]);
+  // 내역을 받아 온다. 로딩 표시는 부르는 쪽에서 먼저 켠다.
+  const fetchHistory = () =>
+    getMySuggestions()
+      .then(data => {
+        setHistory(data.sort((a, b) => new Date(b.createDate).getTime() - new Date(a.createDate).getTime()));
+      })
+      .catch(() => {
+        // silent
+      })
+      .finally(() => setLoadingHistory(false));
 
-  const loadHistory = async () => {
+  const loadHistory = () => {
     setLoadingHistory(true);
-    try {
-      const data = await getMySuggestions();
-      setHistory(data.sort((a, b) => new Date(b.createDate).getTime() - new Date(a.createDate).getTime()));
-    } catch {
-      // silent
-    } finally {
-      setLoadingHistory(false);
-    }
+    return fetchHistory();
   };
+
+  // 모달이 열려 있고 내역 탭이면, 열림·탭이 바뀔 때마다(첫 렌더 포함 — 초깃값 null)
+  // 받아 오는 동안 로딩 표시를 켠다. 조건은 아래 effect와 같고, 조회는 effect가 한다.
+  const historyViewKey = `${isOpen}|${tab}`;
+  const [requestedHistoryKey, setRequestedHistoryKey] = useState<string | null>(null);
+  if (requestedHistoryKey !== historyViewKey) {
+    setRequestedHistoryKey(historyViewKey);
+    if (isOpen && tab === 'history') setLoadingHistory(true);
+  }
+
+  useEffect(() => {
+    if (isOpen && tab === 'history') fetchHistory();
+  }, [isOpen, tab]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

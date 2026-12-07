@@ -109,47 +109,62 @@ export default function PopularBooks() {
   const [age, setAge] = useState('');
   const [gender, setGender] = useState('');
 
+  // 한 쪽을 받아 온다. 로딩 표시(loading·loadingMore)는 부르는 쪽에서 먼저 켠다.
   const fetchBooks = useCallback(
-    async (pageNo: number) => {
+    (pageNo: number) => {
       const currentPeriod = PERIODS.find((p) => p.key === period)!;
       const endDate = new Date();
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - currentPeriod.days);
 
-      if (pageNo === 1) setLoading(true);
-      else setLoadingMore(true);
-
-      try {
-        const data = await getPopularBooks({
-          startDt: formatDate(startDate),
-          endDt: formatDate(endDate),
-          kdc: kdc || undefined,
-          age: age || undefined,
-          gender: gender || undefined,
-          pageNo,
-          pageSize: 20,
+      return getPopularBooks({
+        startDt: formatDate(startDate),
+        endDt: formatDate(endDate),
+        kdc: kdc || undefined,
+        age: age || undefined,
+        gender: gender || undefined,
+        pageNo,
+        pageSize: 20,
+      })
+        .then((data) => {
+          if (pageNo === 1) {
+            setBooks(data);
+          } else {
+            setBooks((prev) => [...prev, ...data]);
+          }
+          setPage(pageNo);
+          setHasMore(data.length >= 20);
+        })
+        .catch(() => {
+          // silent
+        })
+        .finally(() => {
+          setLoading(false);
+          setLoadingMore(false);
         });
-
-        if (pageNo === 1) {
-          setBooks(data);
-        } else {
-          setBooks((prev) => [...prev, ...data]);
-        }
-        setPage(pageNo);
-        setHasMore(data.length >= 20);
-      } catch {
-        // silent
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
     },
     [period, kdc, age, gender]
   );
 
+  // 필터가 바뀌면 첫 쪽을 다시 받는 동안 스켈레톤을 켠다.
+  // 첫 조회는 loading 초깃값이 true라 켤 필요가 없다.
+  const filterKey = `${period}|${kdc}|${age}|${gender}`;
+  const [requestedFilterKey, setRequestedFilterKey] = useState(filterKey);
+  if (requestedFilterKey !== filterKey) {
+    setRequestedFilterKey(filterKey);
+    setLoading(true);
+  }
+
+  // 첫 조회와 필터 변경 뒤 조회(fetchBooks는 필터가 바뀔 때만 새로 만들어진다).
   useEffect(() => {
     fetchBooks(1);
   }, [fetchBooks]);
+
+  const loadMore = () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    fetchBooks(page + 1);
+  };
 
   const handleAddToLibrary = async (
     book: PopularBookDto,
@@ -258,7 +273,7 @@ export default function PopularBooks() {
           {hasMore && (
             <div className="flex justify-center pt-4 pb-2">
               <button
-                onClick={() => !loadingMore && fetchBooks(page + 1)}
+                onClick={loadMore}
                 disabled={loadingMore}
                 className="px-6 py-2 text-sm rounded-full liquid-button disabled:opacity-50"
               >

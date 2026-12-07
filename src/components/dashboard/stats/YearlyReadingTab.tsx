@@ -73,11 +73,11 @@ export default function YearlyReadingTab({ readingBooks, completedBooks }: Yearl
       <div className="flex flex-col gap-1 pt-2 border-t border-gray-100 dark:border-white/8">
         <p className="text-[11px] sm:text-xs text-gray-400 dark:text-[#666] flex gap-2">
           <span>💡</span>
-          <span>'올해 읽은 책'은 올해 중에 책 읽기를 완료했거나 중단한 책을 표시합니다.</span>
+          <span>&apos;올해 읽은 책&apos;은 올해 중에 책 읽기를 완료했거나 중단한 책을 표시합니다.</span>
         </p>
         <p className="text-[11px] sm:text-xs text-gray-400 dark:text-[#666] flex gap-2">
           <span>💡</span>
-          <span>'월별 완료한 책'은 올 한 해 동안 월별로 읽기 완료했거나 중단한 책의 권수를 표시합니다.</span>
+          <span>&apos;월별 완료한 책&apos;은 올 한 해 동안 월별로 읽기 완료했거나 중단한 책의 권수를 표시합니다.</span>
         </p>
       </div>
     </div>

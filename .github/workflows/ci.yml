@@ -33,7 +33,5 @@ jobs:
       - name: Build
         run: npm run build
 
-      # 기존 코드에 린트 오류가 남아 있어 아직은 실패해도 통과시킨다. 다 고치면 continue-on-error를 지운다.
       - name: Lint
         run: npm run lint
-        continue-on-error: true

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { addArchive as addArchiveApi } from "@/lib/api";
 
 const SEEN_KEY = "snippet_seen_ids";
@@ -16,11 +16,9 @@ function setStoredIds(key: string, ids: number[]) {
 }
 
 export function useArchive() {
-  const [seenIds, setSeenIds] = useState<number[]>([]);
-
-  useEffect(() => {
-    setSeenIds(getStoredIds(SEEN_KEY));
-  }, []);
+  // 저장된 목록으로 시작한다(서버에서는 getStoredIds가 빈 배열을 돌려준다).
+  // seenIds는 화면에 그리지 않고 다음 카드 요청의 제외 목록으로만 쓴다.
+  const [seenIds, setSeenIds] = useState<number[]>(() => getStoredIds(SEEN_KEY));
 
   const addLiked = useCallback(async (id: number) => {
     try {

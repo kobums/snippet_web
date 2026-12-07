@@ -160,28 +160,45 @@ export default function AdminSuggestionsPage() {
   const [forbidden, setForbidden] = useState(false);
   const [error, setError] = useState(false);
 
-  const load = useCallback(async (status: string) => {
+  // 목록을 받아 온다. 로딩·오류 표시는 부르는 쪽에서 먼저 되돌려 둔다.
+  const fetchSuggestions = useCallback(
+    (status: string) =>
+      getAdminSuggestions(status || undefined)
+        .then(data => {
+          setSuggestions(
+            data.sort((a, b) => new Date(b.createDate).getTime() - new Date(a.createDate).getTime())
+          );
+        })
+        .catch(e => {
+          if (isAxiosError(e) && e.response?.status === 403) {
+            setForbidden(true);
+          } else {
+            setError(true);
+          }
+        })
+        .finally(() => setLoading(false)),
+    []
+  );
+
+  // 첫 조회와 필터 변경 뒤 조회. 첫 조회는 초깃값(loading=true, error=false)이 이미 그 상태고,
+  // 필터 변경은 changeFilter가 같은 렌더에서 되돌려 둔다.
+  useEffect(() => {
+    fetchSuggestions(filter);
+  }, [filter, fetchSuggestions]);
+
+  const changeFilter = (next: string) => {
+    // 같은 필터를 다시 누르면 조회가 일어나지 않으므로 로딩 표시도 켜지 않는다.
+    if (next === filter) return;
+    setFilter(next);
     setLoading(true);
     setError(false);
-    try {
-      const data = await getAdminSuggestions(status || undefined);
-      setSuggestions(
-        data.sort((a, b) => new Date(b.createDate).getTime() - new Date(a.createDate).getTime())
-      );
-    } catch (e) {
-      if (isAxiosError(e) && e.response?.status === 403) {
-        setForbidden(true);
-      } else {
-        setError(true);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  };
 
-  useEffect(() => {
-    load(filter);
-  }, [filter, load]);
+  const retry = () => {
+    setLoading(true);
+    setError(false);
+    fetchSuggestions(filter);
+  };
 
   const handleUpdated = (updated: AdminSuggestionDto) => {
     setSuggestions(prev =>
@@ -232,7 +249,7 @@ export default function AdminSuggestionsPage() {
           {FILTERS.map(f => (
             <button
               key={f.value}
-              onClick={() => setFilter(f.value)}
+              onClick={() => changeFilter(f.value)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all ${
                 filter === f.value
                   ? 'bg-accent text-white'
@@ -255,7 +272,7 @@ export default function AdminSuggestionsPage() {
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-[#555]">
             <p className="text-sm">건의사항을 불러오지 못했습니다.</p>
             <button
-              onClick={() => load(filter)}
+              onClick={retry}
               className="mt-4 px-4 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-white/8 text-gray-600 dark:text-[#a0a0a0] hover:bg-gray-200 dark:hover:bg-white/12 transition-all"
             >
               다시 시도
