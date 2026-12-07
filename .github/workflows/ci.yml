@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 저장소 설정이 바뀌어도 이 워크플로는 읽기 권한만 갖는다.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # PR에서는 새 커밋이 오면 이전 실행을 취소한다. main은 커밋마다 결과를 남긴다.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Dockerfile과 같은 Node 버전.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # next build가 타입 검사까지 한다.
+      - name: Build
+        run: npm run build
+
+      # 기존 코드에 린트 오류가 남아 있어 아직은 실패해도 통과시킨다. 다 고치면 continue-on-error를 지운다.
+      - name: Lint
+        run: npm run lint
+        continue-on-error: true
