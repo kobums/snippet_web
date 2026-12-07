@@ -52,24 +52,25 @@ export default function RecordListPage({ type, title, description }: RecordListP
   const recordVersion = useRecordStore(s => s.version);
   const bumpRecords = useRecordStore(s => s.bump);
 
+  // recordVersion이 바뀌어 다시 조회할 때는 받아 오는 동안 스켈레톤을 켠다.
+  // 첫 조회는 loading 초깃값이 true라 켤 필요가 없다.
+  const [requestedVersion, setRequestedVersion] = useState(recordVersion);
+  if (requestedVersion !== recordVersion) {
+    setRequestedVersion(recordVersion);
+    setLoading(true);
+  }
+
   useEffect(() => {
-    loadData();
+    Promise.all([getRecords(), getUserBooks()])
+      .then(([allRecords, allBooks]) => {
+        setRecords(allRecords.filter(r => r.type === type));
+        setBooks(allBooks);
+      })
+      .catch(e => handleApiError(e, '기록을 불러오는데 실패했습니다.'))
+      .finally(() => setLoading(false));
     // recordVersion: 다른 화면(책 상세 모달 등)에서 기록이 바뀌면 다시 조회
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recordVersion]);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const [allRecords, allBooks] = await Promise.all([getRecords(), getUserBooks()]);
-      setRecords(allRecords.filter(r => r.type === type));
-      setBooks(allBooks);
-    } catch (e) {
-      handleApiError(e, '기록을 불러오는데 실패했습니다.');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSubmit = async () => {
     if (!formText.trim()) return;

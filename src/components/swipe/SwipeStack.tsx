@@ -14,21 +14,15 @@ export default function SwipeStack() {
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
   const { seenIds, addLiked, addSeen } = useArchive();
 
-  const loadCards = useCallback(async (currentSeenIds: number[]) => {
-    try {
-      setLoading(true);
-      const response = await fetchCards(5, currentSeenIds);
-      setRemainingToday(response.remainingToday);
-      setCards((prev) => [...response.cards.reverse(), ...prev]);
-    } catch {
-      console.error("카드 로딩 실패");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  // 첫 카드 묶음을 받아 온다. loading 초깃값이 true라 따로 켜지 않는다.
   useEffect(() => {
-    loadCards([]);
+    fetchCards(5, [])
+      .then((response) => {
+        setRemainingToday(response.remainingToday);
+        setCards((prev) => [...response.cards.reverse(), ...prev]);
+      })
+      .catch(() => console.error("카드 로딩 실패"))
+      .finally(() => setLoading(false));
   }, []);
 
   const handleSwipe = useCallback(

@@ -12,7 +12,14 @@ import type { StreakDto } from '@/types/readingSession';
 
 export default function MyPage() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  // 로그인 때 localStorage에 저장된 사용자 정보로 시작한다. 이 페이지는 AuthProvider가
+  // 클라이언트에서 인증을 확인한 뒤에야 마운트되므로(서버 렌더·하이드레이션 대상이 아님)
+  // 첫 렌더에서 바로 읽어도 서버 출력과 어긋나지 않는다.
+  const [user] = useState<User | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const userStr = localStorage.getItem('currentUser');
+    return userStr ? JSON.parse(userStr) : null;
+  });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showSuggestion, setShowSuggestion] = useState(false);
@@ -20,8 +27,6 @@ export default function MyPage() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    const userStr = localStorage.getItem('currentUser');
-    if (userStr) setUser(JSON.parse(userStr));
     getStreak().then(setStreak).catch(() => {});
     // 관리자 API 호출 성공 여부로 관리자 메뉴 조건부 노출 (비관리자는 403)
     getAdminSuggestions('PENDING').then(() => setIsAdmin(true)).catch(() => {});

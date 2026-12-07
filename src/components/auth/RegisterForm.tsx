@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { registerUseCase, sendVerificationCodeUseCase } from '@/core/di/authInstances';
+import { getApiErrorMessage } from '@/lib/errorHandler';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -70,8 +71,7 @@ export const RegisterForm: React.FC = () => {
       setCode(['', '', '', '', '', '']);
       setTimeout(() => codeRefs.current[0]?.focus(), 100);
     } catch (err: unknown) {
-      const message = (err as any)?.response?.data?.message;
-      setError(message || '인증 코드 발송에 실패했습니다.');
+      setError(getApiErrorMessage(err) || '인증 코드 발송에 실패했습니다.');
     } finally {
       setIsSending(false);
     }
@@ -121,8 +121,7 @@ export const RegisterForm: React.FC = () => {
       await registerUseCase.execute({ email, password, name, code: fullCode });
       router.push('/dashboard');
     } catch (err: unknown) {
-      const message = (err as any)?.response?.data?.message;
-      setError(message || '회원가입에 실패했습니다.');
+      setError(getApiErrorMessage(err) || '회원가입에 실패했습니다.');
     } finally {
       setIsLoading(false);
     }

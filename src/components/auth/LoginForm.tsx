@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { loginUseCase } from '@/core/di/authInstances';
+import { getApiErrorMessage } from '@/lib/errorHandler';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -20,10 +21,7 @@ export const LoginForm: React.FC = () => {
       await loginUseCase.execute({ email, password });
       router.push('/dashboard');
     } catch (err: unknown) {
-      const message = err instanceof Error && 'response' in err
-        ? (err as any).response?.data?.message
-        : undefined;
-      setError(message || '로그인에 실패했습니다.');
+      setError(getApiErrorMessage(err) || '로그인에 실패했습니다.');
     } finally {
       setIsLoading(false);
     }

@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { sendVerificationCodeUseCase } from '@/core/di/authInstances';
+import { getApiErrorMessage } from '@/lib/errorHandler';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
@@ -82,8 +83,7 @@ export const VerifyEmailForm: React.FC = () => {
       await sendVerificationCodeUseCase.execute({ email });
       setResendCooldown(60);
     } catch (err: unknown) {
-      const message = (err as any)?.response?.data?.message;
-      setError(message || '재발송에 실패했습니다.');
+      setError(getApiErrorMessage(err) || '재발송에 실패했습니다.');
     } finally {
       setIsResending(false);
     }

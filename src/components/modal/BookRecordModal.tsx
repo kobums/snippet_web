@@ -18,6 +18,17 @@ import { TimelineRecordSkeleton } from '@/components/ui/skeleton';
 let tempRecordIdCounter = -1;
 const generateTempRecordId = () => tempRecordIdCounter--;
 
+type RecordType = RecordDto['type'];
+type RecordTab = 'all' | RecordType | 'session';
+
+const RECORD_TABS: { id: RecordTab; label: string }[] = [
+  { id: 'all', label: '전체' },
+  { id: 'snippet', label: '밑줄(스니펫)' },
+  { id: 'diary', label: '일기/단상' },
+  { id: 'review', label: '리뷰' },
+  { id: 'session', label: '독서세션' },
+];
+
 interface BookRecordModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -29,7 +40,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
   const bumpRecords = useRecordStore(s => s.bump);
   const [records, setRecords] = useState<RecordDto[]>([]);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'all' | 'snippet' | 'diary' | 'review' | 'session'>('all');
+  const [activeTab, setActiveTab] = useState<RecordTab>('all');
   const [sessions, setSessions] = useState<ReadingSessionDto[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);
   
@@ -57,12 +68,34 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
   const [localEndDate, setLocalEndDate] = useState('');
 
   // 기록/세션 목록은 책이 바뀌거나 탭이 바뀔 때만 다시 불러온다.
+  // 받아 오는 동안의 로딩 표시는 그 조건이 바뀐 렌더(첫 렌더 포함 — 초깃값 null)에서 켜고,
+  // 조회는 같은 조건을 의존성으로 가진 아래 effect가 한다.
+  const listKey = `${isOpen}|${book?.id}|${activeTab}`;
+  const [requestedListKey, setRequestedListKey] = useState<string | null>(null);
+  if (requestedListKey !== listKey) {
+    setRequestedListKey(listKey);
+    if (isOpen && book) {
+      if (activeTab === 'session') {
+        setLoadingSessions(true);
+      } else {
+        setLoading(true);
+      }
+    }
+  }
+
   useEffect(() => {
     if (isOpen && book) {
       if (activeTab === 'session') {
-        loadSessions();
+        getSessionsByBook(book.id)
+          .then(setSessions)
+          .catch(e => console.error("Failed to load sessions", e))
+          .finally(() => setLoadingSessions(false));
       } else {
-        loadRecords();
+        const typeParam = activeTab === 'all' ? undefined : activeTab;
+        getRecordsByBook(book.bookId, typeParam)
+          .then(setRecords)
+          .catch(e => console.error("Failed to load records", e))
+          .finally(() => setLoading(false));
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,7 +103,11 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
 
   // 진도/상태/분류/날짜 입력값은 스토어의 책 데이터가 바뀔 때만 동기화한다.
   // (예전엔 탭 전환에도 리셋돼서, 방금 저장한 페이지가 옛값으로 되돌아가 보였다.)
-  useEffect(() => {
+  // 아래 키에 든 값이 바뀐 렌더(첫 렌더 포함 — 초깃값 null)에서 바로 맞춘다.
+  const bookSyncKey = `${isOpen}|${book?.id}|${book?.readPage}|${book?.status}|${book?.type}|${book?.startDate}|${book?.endDate}`;
+  const [syncedBookKey, setSyncedBookKey] = useState<string | null>(null);
+  if (syncedBookKey !== bookSyncKey) {
+    setSyncedBookKey(bookSyncKey);
     if (isOpen && book) {
       setLocalReadPage(book.readPage);
       setLocalStatus(book.status);
@@ -78,12 +115,15 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
       setLocalStartDate(book.startDate?.slice(0, 10) || '');
       setLocalEndDate(book.endDate?.slice(0, 10) || '');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, book?.id, book?.readPage, book?.status, book?.type, book?.startDate, book?.endDate]);
+  }
 
   // 모달이 열릴 때마다 탭 및 작성 폼 초기화 (탭 변경과 무관하게)
   useEffect(() => {
     if (isOpen) {
+      // 렌더 중에 초기화하도록 옮기면, 다른 탭을 본 채 닫았다가 다시 열 때 위 조회 effect가
+      // 이전 탭으로 한 번 더 조회하던 것이 사라져 요청 순서가 달라진다. 동작을 그대로 두려고
+      // effect 안 초기화를 유지한다.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveTab('all');
       setIsAdding(false);
       setNewType('snippet');
@@ -173,33 +213,6 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose, isAdding]);
-
-  const loadRecords = async () => {
-    if (!book) return;
-    setLoading(true);
-    try {
-      const typeParam = activeTab === 'all' ? undefined : activeTab;
-      const data = await getRecordsByBook(book.bookId, typeParam);
-      setRecords(data);
-    } catch (e) {
-      console.error("Failed to load records", e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadSessions = async () => {
-    if (!book) return;
-    setLoadingSessions(true);
-    try {
-      const data = await getSessionsByBook(book.id);
-      setSessions(data);
-    } catch (e) {
-      console.error("Failed to load sessions", e);
-    } finally {
-      setLoadingSessions(false);
-    }
-  };
 
   const formatSessionDuration = (seconds: number) => {
     const h = Math.floor(seconds / 3600);
@@ -444,17 +457,11 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
 
             {/* Tabs */}
             <div className="flex gap-2 overflow-x-auto hide-scrollbar">
-              {[
-                { id: 'all', label: '전체' },
-                { id: 'snippet', label: '밑줄(스니펫)' },
-                { id: 'diary', label: '일기/단상' },
-                { id: 'review', label: '리뷰' },
-                { id: 'session', label: '독서세션' },
-              ].map(tab => (
+              {RECORD_TABS.map(tab => (
                 <button
                   key={tab.id}
                   onClick={() => {
-                    setActiveTab(tab.id as any);
+                    setActiveTab(tab.id);
                     if (isAdding) setIsAdding(false);
                   }}
                   className={`px-4 py-2 rounded-xl text-xs font-medium transition-colors shrink-0 ${activeTab === tab.id ? 'bg-primary/10 text-primary dark:bg-white/10 dark:text-[#f0f0f0]' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-[#666] dark:hover:bg-white/8 dark:hover:text-[#f0f0f0]'}`}
@@ -524,7 +531,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
                   <div className="absolute left-[-1.1rem] top-4 w-4 h-4 rounded-full bg-blue-400 border-4 border-white dark:border-[#1c1c1e] z-10"></div>
                   <div className="rounded-2xl p-4 shadow-sm border bg-white border-gray-200 dark:bg-white/5 dark:border-white/10">
                     <div className="flex gap-2 mb-3">
-                      <select value={newType} onChange={e => setNewType(e.target.value as any)} className="app-select border rounded-lg px-2 py-1 outline-none text-xs bg-gray-50 border-gray-200 text-gray-900 dark:bg-white/8 dark:border-white/10 dark:text-[#f0f0f0]">
+                      <select value={newType} onChange={e => setNewType(e.target.value as RecordType)} className="app-select border rounded-lg px-2 py-1 outline-none text-xs bg-gray-50 border-gray-200 text-gray-900 dark:bg-white/8 dark:border-white/10 dark:text-[#f0f0f0]">
                         <option value="snippet">밑줄</option>
                         <option value="diary">일기</option>
                         <option value="review">리뷰</option>
@@ -578,7 +585,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
                   {editingId === record.id ? (
                     <div className="rounded-2xl p-4 shadow-sm border border-accent/20 bg-white dark:bg-white/5 dark:border-accent/30">
                       <div className="flex gap-2 mb-3">
-                        <select value={editType} onChange={e => setEditType(e.target.value as any)} className="app-select border rounded-lg px-2 py-1 outline-none text-xs bg-gray-50 border-gray-200 text-gray-900 dark:bg-white/8 dark:border-white/10 dark:text-[#f0f0f0]">
+                        <select value={editType} onChange={e => setEditType(e.target.value as RecordType)} className="app-select border rounded-lg px-2 py-1 outline-none text-xs bg-gray-50 border-gray-200 text-gray-900 dark:bg-white/8 dark:border-white/10 dark:text-[#f0f0f0]">
                           <option value="snippet">밑줄</option>
                           <option value="diary">일기</option>
                           <option value="review">리뷰</option>
@@ -653,7 +660,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
           {!isAdding && activeTab !== 'session' && (
             <button
               onClick={() => {
-                if (activeTab !== 'all') setNewType(activeTab as any);
+                if (activeTab !== 'all') setNewType(activeTab);
                 setIsAdding(true);
               }}
               className="absolute bottom-8 right-8 w-14 h-14 bg-primary rounded-full shadow-lg shadow-primary/20 flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-all z-20"

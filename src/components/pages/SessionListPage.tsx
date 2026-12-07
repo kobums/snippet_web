@@ -86,22 +86,26 @@ export default function SessionListPage() {
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  // 목록을 받아 온다. 로딩 표시는 부르는 쪽에서 켠다.
+  const fetchData = () =>
+    Promise.all([getAllSessions(), getUserBooks()])
+      .then(([data, allBooks]) => {
+        setSessions(data);
+        setBooks(allBooks);
+      })
+      .catch(e => handleApiError(e, '독서 세션을 불러오는데 실패했습니다.'))
+      .finally(() => setLoading(false));
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const [data, allBooks] = await Promise.all([getAllSessions(), getUserBooks()]);
-      setSessions(data);
-      setBooks(allBooks);
-    } catch (e) {
-      handleApiError(e, '독서 세션을 불러오는데 실패했습니다.');
-    } finally {
-      setLoading(false);
-    }
+  // 다시 불러오기(타이머로 세션 저장 뒤): 스켈레톤을 켜고 받아 온다.
+  const loadData = () => {
+    setLoading(true);
+    return fetchData();
   };
+
+  // 첫 로딩: loading 초깃값이 true라 따로 켜지 않는다.
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   const filtered = [...sessions]
     .filter(s => {
