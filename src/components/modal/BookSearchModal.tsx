@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { searchBooks } from '@/lib/bookApi';
@@ -52,6 +52,7 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
       setResults([]);
       setPage(1);
       setHasMore(true);
+      setLoading(false);
     }
   }
 
@@ -62,37 +63,55 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
       setResults([]);
       setPage(1);
       setHasMore(true);
+      // 진행 중이던 검색의 응답은 아래 effect가 버리므로 로딩 표시도 여기서 끈다
+      setLoading(false);
     }
   };
+
+  // 더 보기 응답이 도착했을 때 검색어가 그사이 바뀌었는지 확인하려고 최신 검색어를 둔다
+  const latestQuery = useRef(query);
+  useEffect(() => {
+    latestQuery.current = query;
+  }, [query]);
 
   // Debounce search (first page)
   useEffect(() => {
     if (query.trim().length < 2) return;
 
+    // 검색어가 바뀌거나 모달이 닫힌 뒤 늦게 도착한 응답은 버린다
+    // (닫힌 뒤 응답이 결과를 채워, 다시 열면 빈 검색어에 이전 결과가 보이던 문제)
+    let ignore = false;
     const timer = setTimeout(async () => {
       setLoading(true);
       setPage(1);
       try {
         const data = await searchBooks(query, 1);
+        if (ignore) return;
         setResults(data);
         setHasMore(data.length === 10); // 10개 미만이면 더 이상 없음
       } catch (error) {
         console.error("Failed to search books:", error);
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     }, 500);
 
-    return () => clearTimeout(timer);
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
   }, [query]);
 
   const loadMoreResults = async () => {
     if (!hasMore || loadingMore) return;
 
     setLoadingMore(true);
+    const requestedQuery = query;
     try {
       const nextPage = page + 1;
-      const data = await searchBooks(query, nextPage);
+      const data = await searchBooks(requestedQuery, nextPage);
+      // 그사이 검색어가 바뀌었으면 새 결과 뒤에 이전 검색어의 다음 쪽을 붙이지 않는다
+      if (latestQuery.current !== requestedQuery) return;
       setResults((prev) => [...prev, ...data]);
       setPage(nextPage);
       setHasMore(data.length === 10); // 10개 미만이면 더 이상 없음

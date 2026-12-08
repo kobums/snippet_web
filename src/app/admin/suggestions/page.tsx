@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
@@ -160,23 +160,33 @@ export default function AdminSuggestionsPage() {
   const [forbidden, setForbidden] = useState(false);
   const [error, setError] = useState(false);
 
+  // 가장 최근 요청의 번호. 필터를 빠르게 바꿨을 때 늦게 도착한 이전 필터의 응답을 버린다.
+  const latestRequest = useRef(0);
+
   // 목록을 받아 온다. 로딩·오류 표시는 부르는 쪽에서 먼저 되돌려 둔다.
   const fetchSuggestions = useCallback(
-    (status: string) =>
-      getAdminSuggestions(status || undefined)
+    (status: string) => {
+      const requestId = ++latestRequest.current;
+      const isLatest = () => requestId === latestRequest.current;
+      return getAdminSuggestions(status || undefined)
         .then(data => {
+          if (!isLatest()) return;
           setSuggestions(
             data.sort((a, b) => new Date(b.createDate).getTime() - new Date(a.createDate).getTime())
           );
         })
         .catch(e => {
+          if (!isLatest()) return;
           if (isAxiosError(e) && e.response?.status === 403) {
             setForbidden(true);
           } else {
             setError(true);
           }
         })
-        .finally(() => setLoading(false)),
+        .finally(() => {
+          if (isLatest()) setLoading(false);
+        });
+    },
     []
   );
 

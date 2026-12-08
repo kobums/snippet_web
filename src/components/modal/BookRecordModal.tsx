@@ -84,20 +84,24 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
   }
 
   useEffect(() => {
+    // 조건이 바뀐 뒤 늦게 도착한 이전 응답은 버린다. (다른 탭을 본 채 닫았다 다시 열면
+    // 이전 탭 조회와 '전체' 조회가 연달아 나가는데, 이전 탭 응답이 늦게 오면 '전체'를 덮어썼다.)
+    let ignore = false;
     if (isOpen && book) {
       if (activeTab === 'session') {
         getSessionsByBook(book.id)
-          .then(setSessions)
+          .then(data => { if (!ignore) setSessions(data); })
           .catch(e => console.error("Failed to load sessions", e))
-          .finally(() => setLoadingSessions(false));
+          .finally(() => { if (!ignore) setLoadingSessions(false); });
       } else {
         const typeParam = activeTab === 'all' ? undefined : activeTab;
         getRecordsByBook(book.bookId, typeParam)
-          .then(setRecords)
+          .then(data => { if (!ignore) setRecords(data); })
           .catch(e => console.error("Failed to load records", e))
-          .finally(() => setLoading(false));
+          .finally(() => { if (!ignore) setLoading(false); });
       }
     }
+    return () => { ignore = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, book?.id, activeTab]);
 
@@ -153,12 +157,19 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
 
     progressSaving.current = true;
     try {
-      await updateProgress(book.id, newPage);
+      // 저장에 실패하면 입력값을 저장된 값으로 되돌린다 (스토어는 성공했을 때만 바뀐다)
+      if (!(await updateProgress(book.id, newPage))) {
+        setLocalReadPage(book.readPage);
+        return;
+      }
 
       if (book.totalPage > 0 && newPage === book.totalPage && localStatus === 'reading') {
         setLocalStatus('completed');
-        await updateStatus(book.id, 'completed');
-        toast.success('완독을 축하합니다! 🎉');
+        if (await updateStatus(book.id, 'completed')) {
+          toast.success('완독을 축하합니다! 🎉');
+        } else {
+          setLocalStatus(book.status);
+        }
       }
     } finally {
       progressSaving.current = false;
@@ -168,13 +179,16 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
   const handleTypeChange = async (newType: UserBookDto['type']) => {
     if (!book || newType === localType) return;
     setLocalType(newType);
-    await updateType(book.id, newType);
+    if (!(await updateType(book.id, newType))) setLocalType(book.type);
   };
 
   const handleStatusChange = async (newStatus: UserBookDto['status']) => {
     if (!book || newStatus === localStatus) return;
     setLocalStatus(newStatus);
-    await updateStatus(book.id, newStatus);
+    if (!(await updateStatus(book.id, newStatus))) {
+      setLocalStatus(book.status);
+      return;
+    }
     if (newStatus === 'completed' && book.totalPage) {
       setLocalReadPage(book.totalPage);
     }
@@ -183,13 +197,13 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
   const handleStartDateChange = async (date: string) => {
     if (!book) return;
     setLocalStartDate(date);
-    await updateStartDate(book.id, date);
+    if (!(await updateStartDate(book.id, date))) setLocalStartDate(book.startDate?.slice(0, 10) || '');
   };
 
   const handleEndDateChange = async (date: string) => {
     if (!book) return;
     setLocalEndDate(date);
-    await updateEndDate(book.id, date);
+    if (!(await updateEndDate(book.id, date))) setLocalEndDate(book.endDate?.slice(0, 10) || '');
   };
 
   // Close with Esc key

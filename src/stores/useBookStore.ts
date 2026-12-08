@@ -32,11 +32,12 @@ interface BookStore {
   loadDashboard: (year?: number, month?: number) => Promise<void>;
   loadProgress: (year?: number, month?: number) => Promise<void>;
   setSelectedMonth: (year: number, month: number) => void;
-  updateStatus: (id: number, status: UserBookDto['status'], e?: React.MouseEvent, rating?: number | null) => Promise<void>;
-  updateProgress: (id: number, page: number, e?: React.MouseEvent) => Promise<void>;
-  updateType: (id: number, type: UserBookDto['type'], e?: React.MouseEvent) => Promise<void>;
-  updateStartDate: (id: number, date: string) => Promise<void>;
-  updateEndDate: (id: number, date: string) => Promise<void>;
+  // 아래 갱신 함수들은 실패를 직접 알린 뒤 false를 돌려준다. 화면이 입력값을 되돌릴 때 쓴다.
+  updateStatus: (id: number, status: UserBookDto['status'], e?: React.MouseEvent, rating?: number | null) => Promise<boolean>;
+  updateProgress: (id: number, page: number, e?: React.MouseEvent) => Promise<boolean>;
+  updateType: (id: number, type: UserBookDto['type'], e?: React.MouseEvent) => Promise<boolean>;
+  updateStartDate: (id: number, date: string) => Promise<boolean>;
+  updateEndDate: (id: number, date: string) => Promise<boolean>;
   updateBookLocally: (id: number, updates: Partial<UserBookDto>) => void;
   /** books / progressBooks / 열려 있는 모달의 selectedBook 을 한 번에 갱신 */
   applyBookPatch: (id: number, patch: Patch) => void;
@@ -123,8 +124,10 @@ export const useBookStore = create<BookStore>((set, get) => ({
       // 완독 권수가 바뀔 수 있으므로 목표 카드 등 집계 화면에 알린다
       set(s => ({ statusVersion: s.statusVersion + 1 }));
       toast.success(statusMessages[status] ?? '업데이트되었습니다.');
+      return true;
     } catch (e) {
       handleApiError(e, '상태 변경에 실패했습니다.', 'alert');
+      return false;
     }
   },
 
@@ -134,8 +137,10 @@ export const useBookStore = create<BookStore>((set, get) => ({
       await patchUserBook(id, { readPage: page });
       get().applyBookPatch(id, { readPage: page });
       toast.success(`${page}p까지 읽은 것으로 저장했습니다.`);
+      return true;
     } catch (e) {
       handleApiError(e, '진도 업데이트에 실패했습니다.', 'alert');
+      return false;
     }
   },
 
@@ -152,8 +157,10 @@ export const useBookStore = create<BookStore>((set, get) => ({
       // 백엔드와 동일하게 wish 전환 시 status는 none 으로 강제
       get().applyBookPatch(id, type === 'wish' ? { type, status: 'none' } : { type });
       toast.success(typeMessages[type] ?? '분류를 변경했습니다.');
+      return true;
     } catch (e) {
       handleApiError(e, '분류 변경에 실패했습니다.', 'alert');
+      return false;
     }
   },
 
@@ -162,8 +169,10 @@ export const useBookStore = create<BookStore>((set, get) => ({
       await patchUserBook(id, { startDate: date });
       get().applyBookPatch(id, { startDate: date });
       toast.success('시작일을 변경했습니다.');
+      return true;
     } catch (e) {
       handleApiError(e, '시작일 변경에 실패했습니다.', 'alert');
+      return false;
     }
   },
 
@@ -174,8 +183,10 @@ export const useBookStore = create<BookStore>((set, get) => ({
       // 완독일이 바뀌면 연도별 완독 권수도 달라진다
       set(s => ({ statusVersion: s.statusVersion + 1 }));
       toast.success('종료일을 변경했습니다.');
+      return true;
     } catch (e) {
       handleApiError(e, '종료일 변경에 실패했습니다.', 'alert');
+      return false;
     }
   },
 
