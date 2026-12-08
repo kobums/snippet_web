@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
 import SwipeCard from "./SwipeCard";
 import { SnippetCard, SwipeDirection } from "@/types/snippet";
@@ -13,13 +13,15 @@ export default function SwipeStack() {
   const [loading, setLoading] = useState(true);
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
   const { seenIds, addLiked, addSeen } = useArchive();
+  // 다음 카드 묶음을 받는 중인지 (같은 요청이 겹쳐 나가지 않게)
+  const fetchingMore = useRef(false);
 
   // 첫 카드 묶음을 받아 온다. loading 초깃값이 true라 따로 켜지 않는다.
   useEffect(() => {
     fetchCards(5, [])
       .then((response) => {
         setRemainingToday(response.remainingToday);
-        setCards((prev) => [...response.cards.reverse(), ...prev]);
+        setCards((prev) => [...[...response.cards].reverse(), ...prev]);
       })
       .catch(() => console.error("카드 로딩 실패"))
       .finally(() => setLoading(false));
@@ -37,18 +39,22 @@ export default function SwipeStack() {
         skipSnippet(topCard.id).catch(() => {});
       }
 
-      setCards((prev) => {
-        const next = prev.slice(0, -1);
-        if (next.length <= 2 && remainingToday !== 0) {
-          fetchCards(5, [...seenIds, topCard.id])
-            .then((res) => {
-              setRemainingToday(res.remainingToday);
-              setCards((cur) => [...res.cards.reverse(), ...cur]);
-            })
-            .catch(() => {});
-        }
-        return next;
-      });
+      setCards((prev) => prev.slice(0, -1));
+
+      // 카드가 두 장 이하로 남으면 다음 묶음을 받아 온다. 상태 갱신 함수 안에서 요청하면
+      // 개발 모드(StrictMode)에서 두 번 불리고, 받는 중에 또 넘기면 같은 요청이 겹쳐 나간다.
+      if (cards.length - 1 <= 2 && remainingToday !== 0 && !fetchingMore.current) {
+        fetchingMore.current = true;
+        fetchCards(5, [...seenIds, topCard.id])
+          .then((res) => {
+            setRemainingToday(res.remainingToday);
+            setCards((cur) => [...[...res.cards].reverse(), ...cur]);
+          })
+          .catch(() => {})
+          .finally(() => {
+            fetchingMore.current = false;
+          });
+      }
     },
     [cards, seenIds, remainingToday, addSeen, addLiked]
   );

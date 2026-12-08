@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { searchBooks } from '@/lib/bookApi';
@@ -52,47 +52,71 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
       setResults([]);
       setPage(1);
       setHasMore(true);
+      setLoading(false);
     }
   }
 
   const handleQueryChange = (value: string) => {
     setQuery(value);
+    // 새 검색어의 첫 쪽이 올 때까지 더 보기를 막는다. 이전 검색어 결과를 끝까지 내린 상태면
+    // 키를 누를 때마다 새 검색어로 이전 검색어의 다음 쪽을 요청했다.
+    setHasMore(false);
     // 두 글자 미만이면 검색하지 않으므로 이전 결과와 페이지 상태를 비운다.
     if (value.trim().length < 2) {
       setResults([]);
       setPage(1);
       setHasMore(true);
+      // 진행 중이던 검색의 응답은 아래 effect가 버리므로 로딩 표시도 여기서 끈다
+      setLoading(false);
     }
   };
+
+  // 검색어가 바뀔 때마다 1씩 오른다. 더 보기 응답이 도착했을 때 그사이 검색어가 바뀌었으면
+  // 버린다 (문자열 비교와 달리 A→B→A로 돌아온 경우도 거른다).
+  const queryGeneration = useRef(0);
+  useEffect(() => {
+    queryGeneration.current += 1;
+  }, [query]);
 
   // Debounce search (first page)
   useEffect(() => {
     if (query.trim().length < 2) return;
 
+    // 검색어가 바뀌거나 모달이 닫힌 뒤 늦게 도착한 응답은 버린다
+    // (닫힌 뒤 응답이 결과를 채워, 다시 열면 빈 검색어에 이전 결과가 보이던 문제)
+    let ignore = false;
     const timer = setTimeout(async () => {
       setLoading(true);
       setPage(1);
       try {
         const data = await searchBooks(query, 1);
+        if (ignore) return;
         setResults(data);
         setHasMore(data.length === 10); // 10개 미만이면 더 이상 없음
       } catch (error) {
         console.error("Failed to search books:", error);
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     }, 500);
 
-    return () => clearTimeout(timer);
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
   }, [query]);
 
   const loadMoreResults = async () => {
     if (!hasMore || loadingMore) return;
 
     setLoadingMore(true);
+    const requestedQuery = query;
+    const gen = queryGeneration.current;
     try {
       const nextPage = page + 1;
-      const data = await searchBooks(query, nextPage);
+      const data = await searchBooks(requestedQuery, nextPage);
+      // 그사이 검색어가 바뀌었으면 새 결과 뒤에 이전 검색어의 다음 쪽을 붙이지 않는다
+      if (gen !== queryGeneration.current) return;
       setResults((prev) => [...prev, ...data]);
       setPage(nextPage);
       setHasMore(data.length === 10); // 10개 미만이면 더 이상 없음

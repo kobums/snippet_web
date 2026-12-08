@@ -100,7 +100,11 @@ export default function BookRecordPanel({ books }: BookRecordPanelProps) {
   const [selectedSession, setSelectedSession] = useState<ReadingSessionDto | null>(null);
 
   /* 모달 상태 */
-  const [modalBook, setModalBook] = useState<UserBookDto | null>(null);
+  // 고른 책의 id만 들고, 모달에는 목록의 최신 데이터를 넘긴다.
+  // (스냅샷을 넘기면 모달에서 저장한 값이 모달의 책 데이터에 반영되지 않아, 같은 값을 다시
+  //  입력하면 "바뀐 게 없다"는 비교가 옛값 기준으로 돌았다.)
+  const [modalBookId, setModalBookId] = useState<number | null>(null);
+  const modalBook = modalBookId == null ? null : books.find(b => b.id === modalBookId) ?? null;
 
   const { selectedYear, selectedMonth } = useBookStore();
   const recordVersion = useRecordStore(s => s.version);
@@ -127,25 +131,31 @@ export default function BookRecordPanel({ books }: BookRecordPanelProps) {
   /* 기록 탭: 월별 기록 로딩 */
   useEffect(() => {
     if (isSessionTab) return;
+    // 탭·월이 바뀐 뒤 늦게 도착한 이전 응답은 버린다
+    let ignore = false;
     getMonthlyRecords(tabToApiType[activeTab as RecordTab], selectedYear, selectedMonth)
-      .then(setRecords)
-      .catch(e => handleApiError(e, '기록 불러오기 실패'))
-      .finally(() => setRecordLoading(false));
+      .then(data => { if (!ignore) setRecords(data); })
+      .catch(e => { if (!ignore) handleApiError(e, '기록 불러오기 실패'); })
+      .finally(() => { if (!ignore) setRecordLoading(false); });
+    return () => { ignore = true; };
     // recordVersion: 책 상세 모달 등 다른 화면에서 기록이 바뀌면 다시 조회
   }, [activeTab, selectedYear, selectedMonth, recordVersion]);
 
   /* 세션 탭: 전체 조회 후 월 필터 */
   useEffect(() => {
     if (!isSessionTab) return;
+    let ignore = false;
     getAllSessions()
       .then(all => {
+        if (ignore) return;
         setSessions(all.filter(s => {
           const d = new Date(s.sessionDate);
           return d.getFullYear() === selectedYear && d.getMonth() + 1 === selectedMonth;
         }));
       })
-      .catch(e => handleApiError(e, '세션 불러오기 실패'))
-      .finally(() => setSessionLoading(false));
+      .catch(e => { if (!ignore) handleApiError(e, '세션 불러오기 실패'); })
+      .finally(() => { if (!ignore) setSessionLoading(false); });
+    return () => { ignore = true; };
   }, [activeTab, selectedYear, selectedMonth]);
 
   const openForm = (tab: RecordTab = activeTab as RecordTab) => {
@@ -173,10 +183,11 @@ export default function BookRecordPanel({ books }: BookRecordPanelProps) {
         isPublic: tabToApiType[formType] === 'snippet' ? formPublic : false,
       };
       await createRecord(Number(formBook), payload);
+      // 목록은 bumpRecords로 바뀐 recordVersion을 보고 위 effect가 다시 받아 온다.
+      // (여기서 또 받으면 같은 목록을 두 번 조회하고, 그 응답은 탭·월이 바뀐 뒤에도 목록을 덮었다.
+      //  그 조회가 실패하면 저장은 됐는데 저장 실패 알림이 떴다.)
       bumpRecords();
       setFormText(''); setFormTag(''); setFormPage(''); setFormPublic(false); setShowForm(false);
-      const updated = await getMonthlyRecords(tabToApiType[activeTab as RecordTab], selectedYear, selectedMonth);
-      setRecords(updated);
       toast.success('기록이 저장되었습니다!');
     } catch (e) {
       handleApiError(e, '기록 저장에 실패했습니다.', 'alert');
@@ -284,14 +295,14 @@ export default function BookRecordPanel({ books }: BookRecordPanelProps) {
         <div>
           <RecordList records={displayRecords} loading={recordLoading} onOpenForm={() => openForm()} onRecordClick={(bookId) => {
             const found = books.find(b => b.bookId === bookId);
-            if (found) setModalBook(found);
+            if (found) setModalBookId(found.id);
           }} />
         </div>
       )}
 
       <BookRecordModal
         isOpen={!!modalBook}
-        onClose={() => setModalBook(null)}
+        onClose={() => setModalBookId(null)}
         book={modalBook}
       />
       <SessionDetailModal session={selectedSession} onClose={() => setSelectedSession(null)} />

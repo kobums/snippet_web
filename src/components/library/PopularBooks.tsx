@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import { isOptimizableCover } from '@/lib/imageHosts';
 import { PopularBookDto } from '@/types/popular';
@@ -109,9 +109,13 @@ export default function PopularBooks() {
   const [age, setAge] = useState('');
   const [gender, setGender] = useState('');
 
+  // 필터가 바뀔 때마다 1씩 오른다. 응답이 왔을 때 그사이 필터가 바뀌었으면 버린다
+  // (필터를 바꾼 직후 도착한 이전 필터의 첫 쪽·더 보기 응답이 새 목록을 덮거나 뒤에 붙던 문제).
+  const filterGeneration = useRef(0);
+
   // 한 쪽을 받아 온다. 로딩 표시(loading·loadingMore)는 부르는 쪽에서 먼저 켠다.
   const fetchBooks = useCallback(
-    (pageNo: number) => {
+    (pageNo: number, gen: number) => {
       const currentPeriod = PERIODS.find((p) => p.key === period)!;
       const endDate = new Date();
       const startDate = new Date();
@@ -127,6 +131,7 @@ export default function PopularBooks() {
         pageSize: 20,
       })
         .then((data) => {
+          if (gen !== filterGeneration.current) return;
           if (pageNo === 1) {
             setBooks(data);
           } else {
@@ -139,8 +144,12 @@ export default function PopularBooks() {
           // silent
         })
         .finally(() => {
-          setLoading(false);
-          setLoadingMore(false);
+          // 이전 필터의 첫 쪽 응답이 새 필터의 스켈레톤을 끄지 않게 한다.
+          if (gen === filterGeneration.current) setLoading(false);
+          // 더 보기 표시는 더 보기 요청이 끝날 때만 끈다. 더 보기는 loadingMore 검사로 한 번에
+          // 하나만 돌기 때문에 필터 세대와 상관없이 꺼도 된다. 첫 쪽 응답이 끄면, 새 필터에서
+          // 누른 더 보기가 도는 중에 버튼이 다시 켜져 같은 쪽을 두 번 받는다.
+          if (pageNo > 1) setLoadingMore(false);
         });
     },
     [period, kdc, age, gender]
@@ -157,13 +166,14 @@ export default function PopularBooks() {
 
   // 첫 조회와 필터 변경 뒤 조회(fetchBooks는 필터가 바뀔 때만 새로 만들어진다).
   useEffect(() => {
-    fetchBooks(1);
+    filterGeneration.current += 1;
+    fetchBooks(1, filterGeneration.current);
   }, [fetchBooks]);
 
   const loadMore = () => {
     if (loadingMore) return;
     setLoadingMore(true);
-    fetchBooks(page + 1);
+    fetchBooks(page + 1, filterGeneration.current);
   };
 
   const handleAddToLibrary = async (
