@@ -42,11 +42,6 @@ export default function SuggestionModal({ isOpen, onClose }: Props) {
       })
       .finally(() => setLoadingHistory(false));
 
-  const loadHistory = () => {
-    setLoadingHistory(true);
-    return fetchHistory();
-  };
-
   // 모달이 열려 있고 내역 탭이면, 열림·탭이 바뀔 때마다(첫 렌더 포함 — 초깃값 null)
   // 받아 오는 동안 로딩 표시를 켠다. 조건은 아래 effect와 같고, 조회는 effect가 한다.
   const historyViewKey = `${isOpen}|${tab}`;
@@ -72,8 +67,8 @@ export default function SuggestionModal({ isOpen, onClose }: Props) {
       setTitle('');
       setContent('');
       setCategory(CATEGORIES[0]);
+      // 내역 탭으로 바뀌면 위 effect가 내역을 다시 받아 온다 (여기서 또 부르면 두 번 조회한다)
       setTab('history');
-      loadHistory();
     } catch {
       toast.error('제안 제출에 실패했습니다.');
     } finally {
