@@ -3,10 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { User } from '@/core/domain/entities/User';
-import { deleteAccountUseCase } from '@/core/di/authInstances';
+import { authRepository, deleteAccountUseCase } from '@/core/di/authInstances';
 import toast from 'react-hot-toast';
 import SuggestionModal from '@/components/modal/SuggestionModal';
-import { getAdminSuggestions } from '@/lib/suggestionApi';
 import { getStreak } from '@/lib/readingSessionApi';
 import type { StreakDto } from '@/types/readingSession';
 
@@ -15,7 +14,7 @@ export default function MyPage() {
   // 로그인 때 localStorage에 저장된 사용자 정보로 시작한다. 이 페이지는 AuthProvider가
   // 클라이언트에서 인증을 확인한 뒤에야 마운트되므로(서버 렌더·하이드레이션 대상이 아님)
   // 첫 렌더에서 바로 읽어도 서버 출력과 어긋나지 않는다.
-  const [user] = useState<User | null>(() => {
+  const [user, setUser] = useState<User | null>(() => {
     if (typeof window === 'undefined') return null;
     const userStr = localStorage.getItem('currentUser');
     return userStr ? JSON.parse(userStr) : null;
@@ -24,12 +23,15 @@ export default function MyPage() {
   const [deleting, setDeleting] = useState(false);
   const [showSuggestion, setShowSuggestion] = useState(false);
   const [streak, setStreak] = useState<StreakDto | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  // 관리자 메뉴는 서버가 /auth/me 응답에 담아 준 관리자 여부로 보인다.
+  // (예전에는 관리자 API를 불러 보고 403이면 일반 사용자로 봐서, 일반 사용자마다 403이 났다.)
+  // 저장된 값은 로그인 때나 지난 화면 이동 때의 것이라, 여기서 /auth/me로 한 번 더 맞춘다.
+  // 앱 안에서 이동해 오면 AuthProvider의 /auth/me가 아직 진행 중일 수 있는데, 그 요청을 함께 기다린다.
+  const isAdmin = !!user?.admin;
 
   useEffect(() => {
     getStreak().then(setStreak).catch(() => {});
-    // 관리자 API 호출 성공 여부로 관리자 메뉴 조건부 노출 (비관리자는 403)
-    getAdminSuggestions('PENDING').then(() => setIsAdmin(true)).catch(() => {});
+    authRepository.getMe().then(setUser).catch(() => {});
   }, []);
 
   const handleLogout = () => {

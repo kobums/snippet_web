@@ -42,10 +42,21 @@ export class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  async getMe(): Promise<User> {
-    const user = await this.authDataSource.getMe();
-    this.saveCurrentUser(user);
-    return user;
+  // 진행 중인 /auth/me 요청. AuthProvider(화면 이동마다)와 마이페이지가 동시에 불러도 요청은 하나만 나간다.
+  private pendingMe: Promise<User> | null = null;
+
+  getMe(): Promise<User> {
+    if (!this.pendingMe) {
+      this.pendingMe = this.authDataSource.getMe()
+        .then(user => {
+          this.saveCurrentUser(user);
+          return user;
+        })
+        .finally(() => {
+          this.pendingMe = null;
+        });
+    }
+    return this.pendingMe;
   }
 
   async deleteAccount(): Promise<void> {
