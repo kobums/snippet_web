@@ -141,7 +141,15 @@ export default function PopularBooks() {
           setHasMore(data.length >= 20);
         })
         .catch(() => {
-          // silent
+          if (gen !== filterGeneration.current) return;
+          if (pageNo === 1) {
+            // 새 필터의 첫 쪽을 못 받으면 이전 필터의 목록을 새 결과처럼 남기지 않고 비운다
+            // (빈 상태 화면이 불러오지 못했다고 알리고 다시 시도 버튼을 준다).
+            setBooks([]);
+            setHasMore(false);
+          } else {
+            toast.error('더 불러오지 못했습니다. 다시 시도해주세요.');
+          }
         })
         .finally(() => {
           // 이전 필터의 첫 쪽 응답이 새 필터의 스켈레톤을 끄지 않게 한다.
@@ -169,6 +177,13 @@ export default function PopularBooks() {
     filterGeneration.current += 1;
     fetchBooks(1, filterGeneration.current);
   }, [fetchBooks]);
+
+  // 첫 쪽을 다시 받는다 (빈 상태의 다시 시도 버튼)
+  const retry = () => {
+    setLoading(true);
+    filterGeneration.current += 1;
+    fetchBooks(1, filterGeneration.current);
+  };
 
   const loadMore = () => {
     if (loadingMore) return;
@@ -269,7 +284,7 @@ export default function PopularBooks() {
       {loading ? (
         <BookListSkeleton />
       ) : books.length === 0 ? (
-        <EmptyState />
+        <EmptyState onRetry={retry} />
       ) : (
         <div className="space-y-2">
           {books.map((book) => (
@@ -429,7 +444,7 @@ function BookListSkeleton() {
   );
 }
 
-function EmptyState() {
+function EmptyState({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 text-center">
       <div className="liquid-panel w-20 h-20 flex items-center justify-center mb-4" style={{ borderRadius: '24px' }}>
@@ -444,6 +459,9 @@ function EmptyState() {
       <p className="text-xs mt-1" style={{ color: 'var(--lg-text-tertiary)' }}>
         잠시 후 다시 시도해주세요
       </p>
+      <button onClick={onRetry} className="mt-4 px-5 py-2 text-sm rounded-full liquid-button">
+        다시 시도
+      </button>
     </div>
   );
 }
