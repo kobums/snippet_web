@@ -58,6 +58,9 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
 
   const handleQueryChange = (value: string) => {
     setQuery(value);
+    // 새 검색어의 첫 쪽이 올 때까지 더 보기를 막는다. 이전 검색어 결과를 끝까지 내린 상태면
+    // 키를 누를 때마다 새 검색어로 이전 검색어의 다음 쪽을 요청했다.
+    setHasMore(false);
     // 두 글자 미만이면 검색하지 않으므로 이전 결과와 페이지 상태를 비운다.
     if (value.trim().length < 2) {
       setResults([]);
@@ -68,10 +71,11 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
     }
   };
 
-  // 더 보기 응답이 도착했을 때 검색어가 그사이 바뀌었는지 확인하려고 최신 검색어를 둔다
-  const latestQuery = useRef(query);
+  // 검색어가 바뀔 때마다 1씩 오른다. 더 보기 응답이 도착했을 때 그사이 검색어가 바뀌었으면
+  // 버린다 (문자열 비교와 달리 A→B→A로 돌아온 경우도 거른다).
+  const queryGeneration = useRef(0);
   useEffect(() => {
-    latestQuery.current = query;
+    queryGeneration.current += 1;
   }, [query]);
 
   // Debounce search (first page)
@@ -107,11 +111,12 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
 
     setLoadingMore(true);
     const requestedQuery = query;
+    const gen = queryGeneration.current;
     try {
       const nextPage = page + 1;
       const data = await searchBooks(requestedQuery, nextPage);
       // 그사이 검색어가 바뀌었으면 새 결과 뒤에 이전 검색어의 다음 쪽을 붙이지 않는다
-      if (latestQuery.current !== requestedQuery) return;
+      if (gen !== queryGeneration.current) return;
       setResults((prev) => [...prev, ...data]);
       setPage(nextPage);
       setHasMore(data.length === 10); // 10개 미만이면 더 이상 없음

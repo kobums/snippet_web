@@ -183,10 +183,11 @@ export default function BookRecordPanel({ books }: BookRecordPanelProps) {
         isPublic: tabToApiType[formType] === 'snippet' ? formPublic : false,
       };
       await createRecord(Number(formBook), payload);
+      // 목록은 bumpRecords로 바뀐 recordVersion을 보고 위 effect가 다시 받아 온다.
+      // (여기서 또 받으면 같은 목록을 두 번 조회하고, 그 응답은 탭·월이 바뀐 뒤에도 목록을 덮었다.
+      //  그 조회가 실패하면 저장은 됐는데 저장 실패 알림이 떴다.)
       bumpRecords();
       setFormText(''); setFormTag(''); setFormPage(''); setFormPublic(false); setShowForm(false);
-      const updated = await getMonthlyRecords(tabToApiType[activeTab as RecordTab], selectedYear, selectedMonth);
-      setRecords(updated);
       toast.success('기록이 저장되었습니다!');
     } catch (e) {
       handleApiError(e, '기록 저장에 실패했습니다.', 'alert');

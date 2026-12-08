@@ -111,7 +111,7 @@ export default function PopularBooks() {
 
   // 필터가 바뀔 때마다 1씩 오른다. 응답이 왔을 때 그사이 필터가 바뀌었으면 버린다
   // (필터를 바꾼 직후 도착한 이전 필터의 첫 쪽·더 보기 응답이 새 목록을 덮거나 뒤에 붙던 문제).
-  const generation = useRef(0);
+  const filterGeneration = useRef(0);
 
   // 한 쪽을 받아 온다. 로딩 표시(loading·loadingMore)는 부르는 쪽에서 먼저 켠다.
   const fetchBooks = useCallback(
@@ -131,7 +131,7 @@ export default function PopularBooks() {
         pageSize: 20,
       })
         .then((data) => {
-          if (gen !== generation.current) return;
+          if (gen !== filterGeneration.current) return;
           if (pageNo === 1) {
             setBooks(data);
           } else {
@@ -145,9 +145,11 @@ export default function PopularBooks() {
         })
         .finally(() => {
           // 이전 필터의 첫 쪽 응답이 새 필터의 스켈레톤을 끄지 않게 한다.
-          // 더 보기 표시는 돌던 요청이 끝나면 언제나 끈다(새 더 보기는 그 전에 시작될 수 없다).
-          if (gen === generation.current) setLoading(false);
-          setLoadingMore(false);
+          if (gen === filterGeneration.current) setLoading(false);
+          // 더 보기 표시는 더 보기 요청이 끝날 때만 끈다. 더 보기는 loadingMore 검사로 한 번에
+          // 하나만 돌기 때문에 필터 세대와 상관없이 꺼도 된다. 첫 쪽 응답이 끄면, 새 필터에서
+          // 누른 더 보기가 도는 중에 버튼이 다시 켜져 같은 쪽을 두 번 받는다.
+          if (pageNo > 1) setLoadingMore(false);
         });
     },
     [period, kdc, age, gender]
@@ -164,14 +166,14 @@ export default function PopularBooks() {
 
   // 첫 조회와 필터 변경 뒤 조회(fetchBooks는 필터가 바뀔 때만 새로 만들어진다).
   useEffect(() => {
-    generation.current += 1;
-    fetchBooks(1, generation.current);
+    filterGeneration.current += 1;
+    fetchBooks(1, filterGeneration.current);
   }, [fetchBooks]);
 
   const loadMore = () => {
     if (loadingMore) return;
     setLoadingMore(true);
-    fetchBooks(page + 1, generation.current);
+    fetchBooks(page + 1, filterGeneration.current);
   };
 
   const handleAddToLibrary = async (

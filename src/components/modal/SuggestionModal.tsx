@@ -106,6 +106,9 @@ export default function SuggestionModal({ isOpen, onClose }: Props) {
           {(['new', 'history'] as const).map(t => (
             <button
               key={t}
+              // 제출 중에 내역 탭으로 옮기면 제출 전 내역을 받아 오고, 제출이 끝나도 탭이 그대로라
+              // 다시 받지 않아 새 제안이 안 보였다.
+              disabled={submitting}
               onClick={() => setTab(t)}
               className={`text-sm font-medium pb-2 border-b-2 transition-colors ${tab === t ? 'border-accent text-accent' : 'border-transparent text-gray-400 dark:text-[#666] hover:text-gray-600 dark:hover:text-[#a0a0a0]'}`}
             >

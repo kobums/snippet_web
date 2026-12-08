@@ -138,6 +138,16 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
     }
   }, [isOpen]);
 
+  // 저장 실패 시 되돌릴 값은 저장을 시작할 때의 책이 아니라 지금 스토어의 책에서 읽는다.
+  // (요청이 겹쳐 뒤 요청이 먼저 성공하면, 앞 요청의 실패가 그 값을 옛값으로 덮었다.)
+  const latestBook = useRef(book);
+  useEffect(() => {
+    latestBook.current = book;
+  }, [book]);
+  // 입력값이 아직 실패한 시도 값일 때만 되돌린다 (그사이 다른 값을 고르거나 저장했으면 그대로 둔다).
+  const revertIf = <T,>(set: React.Dispatch<React.SetStateAction<T>>, attempted: T, pick: (b: UserBookDto) => T) =>
+    set(cur => (cur === attempted && latestBook.current ? pick(latestBook.current) : cur));
+
   // Enter 와 blur 가 연달아 들어와도 저장은 한 번만 나가도록 잠근다.
   const progressSaving = useRef(false);
 
@@ -159,7 +169,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
     try {
       // 저장에 실패하면 입력값을 저장된 값으로 되돌린다 (스토어는 성공했을 때만 바뀐다)
       if (!(await updateProgress(book.id, newPage))) {
-        setLocalReadPage(book.readPage);
+        setLocalReadPage(cur => (Number(cur) === newPage && latestBook.current ? latestBook.current.readPage : cur));
         return;
       }
 
@@ -168,7 +178,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
         if (await updateStatus(book.id, 'completed')) {
           toast.success('완독을 축하합니다! 🎉');
         } else {
-          setLocalStatus(book.status);
+          revertIf<UserBookDto['status']>(setLocalStatus, 'completed', b => b.status);
         }
       }
     } finally {
@@ -179,14 +189,14 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
   const handleTypeChange = async (newType: UserBookDto['type']) => {
     if (!book || newType === localType) return;
     setLocalType(newType);
-    if (!(await updateType(book.id, newType))) setLocalType(book.type);
+    if (!(await updateType(book.id, newType))) revertIf(setLocalType, newType, b => b.type);
   };
 
   const handleStatusChange = async (newStatus: UserBookDto['status']) => {
     if (!book || newStatus === localStatus) return;
     setLocalStatus(newStatus);
     if (!(await updateStatus(book.id, newStatus))) {
-      setLocalStatus(book.status);
+      revertIf(setLocalStatus, newStatus, b => b.status);
       return;
     }
     if (newStatus === 'completed' && book.totalPage) {
@@ -197,13 +207,13 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
   const handleStartDateChange = async (date: string) => {
     if (!book) return;
     setLocalStartDate(date);
-    if (!(await updateStartDate(book.id, date))) setLocalStartDate(book.startDate?.slice(0, 10) || '');
+    if (!(await updateStartDate(book.id, date))) revertIf(setLocalStartDate, date, b => b.startDate?.slice(0, 10) || '');
   };
 
   const handleEndDateChange = async (date: string) => {
     if (!book) return;
     setLocalEndDate(date);
-    if (!(await updateEndDate(book.id, date))) setLocalEndDate(book.endDate?.slice(0, 10) || '');
+    if (!(await updateEndDate(book.id, date))) revertIf(setLocalEndDate, date, b => b.endDate?.slice(0, 10) || '');
   };
 
   // Close with Esc key
