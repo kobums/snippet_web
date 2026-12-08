@@ -101,6 +101,8 @@ function FilterChip({
 export default function PopularBooks() {
   const [books, setBooks] = useState<PopularBookDto[]>([]);
   const [loading, setLoading] = useState(true);
+  // 첫 쪽을 받아 오지 못했는지 (결과가 0권인 것과 구분해 다시 시도를 보인다)
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [page, setPage] = useState(1);
@@ -133,6 +135,7 @@ export default function PopularBooks() {
         .then((data) => {
           if (gen !== filterGeneration.current) return;
           if (pageNo === 1) {
+            setLoadFailed(false);
             setBooks(data);
           } else {
             setBooks((prev) => [...prev, ...data]);
@@ -147,6 +150,7 @@ export default function PopularBooks() {
             // (빈 상태 화면이 불러오지 못했다고 알리고 다시 시도 버튼을 준다).
             setBooks([]);
             setHasMore(false);
+            setLoadFailed(true);
           } else {
             toast.error('더 불러오지 못했습니다. 다시 시도해주세요.');
           }
@@ -284,7 +288,7 @@ export default function PopularBooks() {
       {loading ? (
         <BookListSkeleton />
       ) : books.length === 0 ? (
-        <EmptyState onRetry={retry} />
+        <EmptyState failed={loadFailed} onRetry={retry} />
       ) : (
         <div className="space-y-2">
           {books.map((book) => (
@@ -444,7 +448,7 @@ function BookListSkeleton() {
   );
 }
 
-function EmptyState({ onRetry }: { onRetry: () => void }) {
+function EmptyState({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 text-center">
       <div className="liquid-panel w-20 h-20 flex items-center justify-center mb-4" style={{ borderRadius: '24px' }}>
@@ -454,14 +458,16 @@ function EmptyState({ onRetry }: { onRetry: () => void }) {
         </svg>
       </div>
       <p className="text-sm font-medium" style={{ color: 'var(--lg-text-secondary)' }}>
-        인기 도서 정보를 불러올 수 없습니다
+        {failed ? '인기 도서 정보를 불러올 수 없습니다' : '이 조건의 인기 도서가 없습니다'}
       </p>
       <p className="text-xs mt-1" style={{ color: 'var(--lg-text-tertiary)' }}>
-        잠시 후 다시 시도해주세요
+        {failed ? '잠시 후 다시 시도해주세요' : '기간이나 분류를 바꿔 보세요'}
       </p>
-      <button onClick={onRetry} className="mt-4 px-5 py-2 text-sm rounded-full liquid-button">
-        다시 시도
-      </button>
+      {failed && (
+        <button onClick={onRetry} className="mt-4 px-5 py-2 text-sm rounded-full liquid-button">
+          다시 시도
+        </button>
+      )}
     </div>
   );
 }

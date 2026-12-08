@@ -69,7 +69,8 @@ export default function SwipeStack() {
       // 카드가 두 장 이하로 남으면 다음 묶음을 받아 온다. 상태 갱신 함수 안에서 요청하면
       // 개발 모드(StrictMode)에서 두 번 불리고, 받는 중에 또 넘기면 같은 요청이 겹쳐 나간다.
       if (cards.length - 1 <= 2 && remainingToday !== 0) {
-        fetchNext([...seenIds, topCard.id]);
+        // 아직 넘기지 않고 스택에 남은 카드도 빼 달라고 해야 다음 묶음에 같은 카드가 다시 섞이지 않는다
+        fetchNext([...seenIds, ...cards.map(c => c.id)]);
       }
     },
     [cards, seenIds, remainingToday, addSeen, addLiked, fetchNext]
