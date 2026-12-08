@@ -6,7 +6,6 @@ import { User } from '@/core/domain/entities/User';
 import { deleteAccountUseCase } from '@/core/di/authInstances';
 import toast from 'react-hot-toast';
 import SuggestionModal from '@/components/modal/SuggestionModal';
-import { getAdminSuggestions } from '@/lib/suggestionApi';
 import { getStreak } from '@/lib/readingSessionApi';
 import type { StreakDto } from '@/types/readingSession';
 
@@ -24,12 +23,13 @@ export default function MyPage() {
   const [deleting, setDeleting] = useState(false);
   const [showSuggestion, setShowSuggestion] = useState(false);
   const [streak, setStreak] = useState<StreakDto | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  // 관리자 메뉴는 서버가 /auth/me 응답에 담아 준 관리자 여부로 보인다. AuthProvider가 이 페이지를
+  // 그리기 전에 /auth/me로 currentUser를 갱신해 두므로 위 user에 최신 값이 들어 있다.
+  // (예전에는 관리자 API를 불러 보고 403이면 일반 사용자로 봐서, 일반 사용자마다 403이 났다.)
+  const isAdmin = !!user?.admin;
 
   useEffect(() => {
     getStreak().then(setStreak).catch(() => {});
-    // 관리자 API 호출 성공 여부로 관리자 메뉴 조건부 노출 (비관리자는 403)
-    getAdminSuggestions('PENDING').then(() => setIsAdmin(true)).catch(() => {});
   }, []);
 
   const handleLogout = () => {
