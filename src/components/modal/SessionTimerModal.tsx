@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { UserBookDto } from '@/types/library';
 import { getUserBooks } from '@/lib/userBookApi';
 import { addSession } from '@/lib/readingSessionApi';
+import { toLocalISO } from '@/lib/util';
 import toast from 'react-hot-toast';
 
 interface Props {
@@ -20,11 +21,6 @@ function formatTime(seconds: number) {
   const s = seconds % 60;
   if (h > 0) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-function todayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export default function SessionTimerModal({ isOpen, onClose, onSaved }: Props) {
@@ -100,7 +96,7 @@ export default function SessionTimerModal({ isOpen, onClose, onSaved }: Props) {
         durationSeconds: elapsed,
         startPage: sp,
         endPage: ep,
-        sessionDate: todayStr(),
+        sessionDate: toLocalISO(new Date()),
       });
       toast.success('독서 세션이 저장되었습니다.');
       onSaved();

@@ -3,6 +3,7 @@
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ReadingSessionDto } from '@/types/readingSession';
+import { formatDuration } from '@/lib/util';
 
 interface Props {
   session: ReadingSessionDto | null;
@@ -16,15 +17,6 @@ function formatDate(dateStr: string) {
       year: 'numeric', month: 'long', day: 'numeric', weekday: 'long',
     });
   } catch { return dateStr; }
-}
-
-function formatDuration(seconds: number) {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  if (h > 0) return `${h}시간 ${m}분`;
-  if (m > 0) return `${m}분 ${s}초`;
-  return `${s}초`;
 }
 
 function formatPace(secondsPerPage: number) {

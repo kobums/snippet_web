@@ -1,6 +1,8 @@
 "use client"
 
 import React, { useRef, useEffect, useState } from 'react';
+// 로컬 기준 'YYYY-MM-DD' (toISOString의 UTC 변환으로 인한 하루 밀림 방지)
+import { toLocalISO } from '@/lib/util';
 
 interface DatePickerProps {
   value: string | null;                      // 'YYYY-MM-DD'
@@ -11,11 +13,6 @@ interface DatePickerProps {
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-
-/** 로컬 기준 'YYYY-MM-DD' (toISOString의 UTC 변환으로 인한 하루 밀림 방지) */
-function toLocalISO(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 /** 'YYYY-MM-DD' → 로컬 자정 Date */
 function parseLocal(s: string): Date {

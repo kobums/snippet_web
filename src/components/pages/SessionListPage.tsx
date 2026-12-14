@@ -6,6 +6,7 @@ import { UserBookDto } from '@/types/library';
 import { getAllSessions } from '@/lib/readingSessionApi';
 import { getUserBooks } from '@/lib/userBookApi';
 import { handleApiError } from '@/lib/errorHandler';
+import { formatDotDate, formatDuration } from '@/lib/util';
 import { useUIStore } from '@/stores/useUIStore';
 import SessionDetailModal from '@/components/modal/SessionDetailModal';
 import SessionTimerModal from '@/components/modal/SessionTimerModal';
@@ -13,23 +14,11 @@ import SessionCalendar from '@/components/dashboard/SessionCalendar';
 
 type SortOption = 'newest' | 'oldest';
 
-function formatDate(dateStr: string) {
-  try {
-    const d = new Date(dateStr);
-    const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
-    return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${weekdays[d.getDay()]})`;
-  } catch {
-    return dateStr;
-  }
-}
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
-function formatDuration(seconds: number) {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  if (h > 0) return `${h}시간 ${m}분`;
-  if (m > 0) return `${m}분 ${s}초`;
-  return `${s}초`;
+/** "YYYY.MM.DD (요일)" */
+function formatDate(dateStr: string) {
+  return `${formatDotDate(dateStr)} (${WEEKDAYS[new Date(dateStr).getDay()]})`;
 }
 
 function formatPace(secondsPerPage: number) {

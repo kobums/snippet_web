@@ -8,6 +8,8 @@ import { useReloadOnBookModalClose } from '@/hooks/useReloadOnBookModalClose';
 import { handleApiError } from '@/lib/errorHandler';
 import { BookGridSkeleton } from '@/components/ui/skeleton';
 import { DatePicker } from '@/components/ui/DatePicker';
+import { formatDotDate } from '@/lib/util';
+import { extendedReturnDate, getReturnDueInfo, isOverdue } from '@/lib/returnDate';
 
 const STATUS_LABELS: Record<string, { text: string; color: string }> = {
   waiting:   { text: '대기중', color: 'bg-warning/15 text-amber-700 dark:text-amber-400' },
@@ -16,33 +18,6 @@ const STATUS_LABELS: Record<string, { text: string; color: string }> = {
   dropped:   { text: '중단',   color: 'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-[#a0a0a0]' },
   none:      { text: '미정',   color: 'bg-gray-100 text-gray-400 dark:bg-white/10 dark:text-[#666]' },
 };
-
-function getDDayInfo(returnDate: string | null | undefined) {
-  if (!returnDate) return null;
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const due = new Date(returnDate); due.setHours(0, 0, 0, 0);
-  const diff = Math.round((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  if (diff < 0) return { label: `연체 ${-diff}일`, cls: 'bg-red-50 text-red-600 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20' };
-  if (diff === 0) return { label: '오늘 반납', cls: 'bg-orange-50 text-orange-600 border-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:border-orange-500/20' };
-  if (diff <= 3) return { label: `D-${diff}`, cls: 'bg-orange-50 text-orange-600 border-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:border-orange-500/20' };
-  return { label: `D-${diff}`, cls: 'bg-green-50 text-green-600 border-green-200 dark:bg-green-500/10 dark:text-green-400 dark:border-green-500/20' };
-}
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function toLocalISO(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** 반납 연기용 새 날짜: 기존 반납일 +7일 */
-function extendedReturnDate(returnDate: string): string {
-  const target = new Date(returnDate.split('T')[0]);
-  target.setDate(target.getDate() + 7);
-  return toLocalISO(target);
-}
 
 export default function BorrowedBooksPage() {
   const [books, setBooks] = useState<UserBookDto[]>([]);
@@ -90,12 +65,7 @@ export default function BorrowedBooksPage() {
     }
   };
 
-  const overdueCount = books.filter(b => {
-    if (!b.returnDate) return false;
-    const due = new Date(b.returnDate); due.setHours(0, 0, 0, 0);
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    return due < today;
-  }).length;
+  const overdueCount = books.filter(b => isOverdue(b.returnDate)).length;
 
   const filteredBooks = books.filter(b => {
     if (!searchQuery) return true;
@@ -158,7 +128,7 @@ export default function BorrowedBooksPage() {
           {filteredBooks.map(book => {
             const statusInfo = STATUS_LABELS[book.status] || STATUS_LABELS.none;
             const progressPercent = book.totalPage > 0 ? Math.round((book.readPage / book.totalPage) * 100) : 0;
-            const dday = getDDayInfo(book.returnDate);
+            const dday = getReturnDueInfo(book.returnDate);
             return (
               <div
                 key={book.id}
@@ -183,9 +153,9 @@ export default function BorrowedBooksPage() {
                 <div className="mt-2 relative" onClick={(e) => e.stopPropagation()}>
                   <button
                     onClick={(e) => { e.stopPropagation(); setEditingId(book.id); }}
-                    className={`w-full text-[10px] font-medium px-2 py-1 rounded-md border transition-colors text-left ${dday ? `${dday.cls}` : 'bg-gray-50 border-gray-200 text-gray-400 dark:bg-white/5 dark:border-white/10 dark:text-[#666]'}`}
+                    className={`w-full text-[10px] font-medium px-2 py-1 rounded-md border transition-colors text-left ${dday ? `${dday.bg} ${dday.color}` : 'bg-gray-50 border-gray-200 text-gray-400 dark:bg-white/5 dark:border-white/10 dark:text-[#666]'}`}
                   >
-                    {book.returnDate ? `${formatDate(book.returnDate)}${dday ? ` (${dday.label})` : ''}` : '반납 기한 설정'}
+                    {book.returnDate ? `${formatDotDate(book.returnDate)}${dday ? ` (${dday.label})` : ''}` : '반납 기한 설정'}
                   </button>
                   {editingId === book.id && (
                     <DatePicker

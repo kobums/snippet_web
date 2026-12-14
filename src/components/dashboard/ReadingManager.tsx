@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { UserBookDto } from '@/types/library';
 import RatingModal from '@/components/modal/RatingModal';
-import { calcProgress } from '@/lib/util';
+import { calcProgress, filterBooksByQuery } from '@/lib/util';
 import { useBookStore } from '@/stores/useBookStore';
 import { useUIStore } from '@/stores/useUIStore';
 import PanelToolbar, { TabItem, SortItem } from '@/components/ui/PanelToolbar';
@@ -108,10 +108,7 @@ export default function ReadingManager({ books, loading }: ReadingManagerProps) 
         break;
     }
 
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      filtered = filtered.filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q));
-    }
+    filtered = filterBooksByQuery(filtered, searchQuery);
 
     switch (sortOption) {
       case 'title':
