@@ -13,6 +13,7 @@ import { useRecordStore } from '@/stores/useRecordStore';
 import RecordForm from '@/components/dashboard/record/RecordForm';
 import { RecordCardSkeleton } from '@/components/ui/skeleton';
 import OcrButton from '@/components/ui/OcrButton';
+import { BookIcon, DocumentIcon, PlusIcon, SearchIcon, SortIcon } from '@/components/ui/icons';
 
 type RecordType = 'diary' | 'snippet' | 'review';
 type SortOption = 'newest' | 'oldest';
@@ -135,7 +136,7 @@ export default function RecordListPage({ type, title, description }: RecordListP
             onClick={() => setShowForm(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-xl liquid-button text-sm flex-1 sm:flex-none justify-center"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <PlusIcon size={14} />
             새로 작성
           </button>
         </div>
@@ -144,9 +145,7 @@ export default function RecordListPage({ type, title, description }: RecordListP
       {/* Search + Sort */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-6">
         <div className="relative flex-1">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#666]">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#666]" />
           <input
             type="text"
             placeholder="내용, 태그, 책 제목으로 검색..."
@@ -160,9 +159,7 @@ export default function RecordListPage({ type, title, description }: RecordListP
             onClick={() => setShowSortMenu(p => !p)}
             className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/60 border border-gray-200 dark:bg-white/5 dark:border-white/8 text-sm text-gray-600 dark:text-[#a0a0a0] hover:bg-white dark:hover:bg-white/10 transition-all"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="8" y2="18"/>
-            </svg>
+            <SortIcon size={14} />
             {sortOption === 'newest' ? '최신순' : '오래된순'}
           </button>
           {showSortMenu && (
@@ -200,9 +197,7 @@ export default function RecordListPage({ type, title, description }: RecordListP
         <RecordCardSkeleton count={3} />
       ) : filteredRecords.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-[#666]">
-          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-4 opacity-50">
-            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14.5 2 14.5 8 20 8"/>
-          </svg>
+          <DocumentIcon size={48} strokeWidth={1.5} className="mb-4 opacity-50" />
           <p className="text-sm">{searchQuery ? '검색 결과가 없습니다' : '작성된 기록이 없습니다'}</p>
           {!searchQuery && (
             <button
@@ -226,9 +221,7 @@ export default function RecordListPage({ type, title, description }: RecordListP
             >
               {/* 헤더 */}
               <div className="flex items-center gap-2 mb-3">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400 dark:text-[#666] shrink-0">
-                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14.5 2 14.5 8 20 8"/>
-                </svg>
+                <DocumentIcon size={14} strokeWidth={1.5} className="text-gray-400 dark:text-[#666] shrink-0" />
                 <span className="text-xs font-semibold text-gray-900 dark:text-[#f0f0f0] truncate">
                   {record.tag ? `@${record.tag}` : title}
                 </span>
@@ -241,9 +234,7 @@ export default function RecordListPage({ type, title, description }: RecordListP
               <div className="border-t border-gray-100 dark:border-white/8 pt-3 flex flex-col gap-2">
                 {/* 책 제목 */}
                 <div className="flex items-center gap-1.5">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400 dark:text-[#666] shrink-0">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                  </svg>
+                  <BookIcon size={12} strokeWidth={1.5} className="text-gray-400 dark:text-[#666] shrink-0" />
                   <span className="text-xs text-gray-500 dark:text-[#a0a0a0] truncate group-hover:text-accent transition-colors">{record.bookTitle}</span>
                 </div>
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ReadingSessionDto } from '@/types/readingSession';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
 
 interface Props {
   sessions: ReadingSessionDto[];
@@ -65,15 +66,11 @@ export default function SessionCalendar({ sessions, selectedDate, onSelectDate }
         </div>
         <div className="flex items-center gap-1">
           <button onClick={prevMonth} className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-gray-400 dark:text-[#666]">
-            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
+            <ChevronLeftIcon size={12} />
           </button>
           <span className="text-xs text-gray-500 dark:text-[#a0a0a0] w-16 text-center">{viewYear}년 {viewMonth + 1}월</span>
           <button onClick={nextMonth} className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-gray-400 dark:text-[#666]">
-            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
+            <ChevronRightIcon size={12} />
           </button>
         </div>
       </div>

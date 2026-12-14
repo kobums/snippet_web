@@ -5,6 +5,7 @@ import { UserBookDto } from '@/types/library';
 import { tabConfig, type RecordTab } from './RecordToolbar';
 import OcrButton from '@/components/ui/OcrButton';
 import PublicSnippetToggle from '@/components/ui/PublicSnippetToggle';
+import { CloseIcon } from '@/components/ui/icons';
 
 interface RecordFormProps {
   formType: RecordTab;
@@ -44,7 +45,7 @@ export default function RecordForm({
           {tabConfig.find(t => t.key === formType)?.label.replace('이달의 ', '')} 작성
         </span>
         <button onClick={onCancel} className="text-gray-400 hover:text-gray-600 dark:text-[#666] dark:hover:text-[#d0d0d0] transition-colors p-1">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <CloseIcon />
         </button>
       </div>
 

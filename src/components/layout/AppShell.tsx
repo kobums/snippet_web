@@ -7,6 +7,7 @@ import BookSearchModal from '@/components/modal/BookSearchModal';
 import BookRecordModal from '@/components/modal/BookRecordModal';
 import { useUIStore } from '@/stores/useUIStore';
 import { restoreThemeFromStorage, useThemeStore } from '@/stores/useThemeStore';
+import { MenuIcon, SearchIcon } from '@/components/ui/icons';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -78,11 +79,7 @@ export default function AppShell({ children }: AppShellProps) {
           style={{ color: "var(--lg-text-secondary)" }}
           aria-label="메뉴 열기"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" className="sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="18" x2="21" y2="18" />
-          </svg>
+          <MenuIcon size={14} className="sm:w-4 sm:h-4" />
         </button>
 
         <h1
@@ -135,10 +132,7 @@ export default function AppShell({ children }: AppShellProps) {
             style={{ color: "var(--lg-text-secondary)" }}
             aria-label="도서 검색"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" className="sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
+            <SearchIcon size={14} className="sm:w-4 sm:h-4" />
           </button>
         </div>
       </header>

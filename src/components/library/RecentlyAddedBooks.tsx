@@ -7,6 +7,7 @@ import { useBookStore } from '@/stores/useBookStore';
 import PanelToolbar, { TabItem } from '@/components/ui/PanelToolbar';
 import { LibraryListSkeleton } from '@/components/ui/skeleton';
 import { STATUS_LABELS } from '@/lib/constants';
+import { BookSpineIcon, PlusIcon } from '@/components/ui/icons';
 
 type PeriodFilter = '1week' | '1month' | 'all';
 
@@ -76,7 +77,7 @@ export default function RecentlyAddedBooks({ books, loading }: RecentlyAddedBook
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/60 border border-gray-200 dark:bg-white/5 dark:border-white/8 hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer group shadow-sm"
               >
                 <div className="w-7 h-7 rounded border border-gray-200 bg-gray-50 shrink-0 flex items-center justify-center text-gray-400 dark:text-[#666] group-hover:bg-accent/5 group-hover:text-accent group-hover:border-accent/20 transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                  <BookSpineIcon size={14} />
                 </div>
                 <span className="text-sm text-gray-800 dark:text-[#d0d0d0] truncate flex-1 group-hover:text-accent transition-colors">
                   {book.title}
@@ -94,7 +95,7 @@ export default function RecentlyAddedBooks({ books, loading }: RecentlyAddedBook
         onClick={() => openSearchModal({ defaultStatus: 'reading', onSuccess: loadDashboard })}
         className="mt-3 flex items-center gap-2 text-xs text-gray-400 dark:text-[#666] hover:text-gray-600 dark:hover:text-[#a0a0a0] transition-colors px-3 py-2 w-full"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <PlusIcon size={14} />
         새 페이지
       </button>
     </div>

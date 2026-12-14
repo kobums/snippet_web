@@ -5,6 +5,7 @@ import { UserBookDto } from '@/types/library';
 import { useUIStore } from '@/stores/useUIStore';
 import { filterBooksByQuery } from '@/lib/util';
 import { BookGridSkeleton } from '@/components/ui/skeleton';
+import { BookIcon, PlusIcon, SearchIcon } from '@/components/ui/icons';
 
 interface BookGridPageProps {
   /** 페이지 제목 (예: "소장한 책") */
@@ -58,7 +59,7 @@ export default function BookGridPage({
             onClick={onAdd}
             className="flex items-center gap-2 px-4 py-2 rounded-xl liquid-button text-sm w-full sm:w-auto justify-center"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <PlusIcon size={14} />
             추가하기
           </button>
         )}
@@ -67,9 +68,7 @@ export default function BookGridPage({
       {/* Search */}
       <div className="mb-6">
         <div className="relative">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#666]">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#666]" />
           <input
             type="text"
             placeholder="제목이나 저자로 검색..."
@@ -86,9 +85,7 @@ export default function BookGridPage({
       ) : filteredBooks.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-[#666]">
           {emptyIcon ?? (
-            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-4 opacity-50">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-            </svg>
+            <BookIcon size={48} strokeWidth={1.5} className="mb-4 opacity-50" />
           )}
           <p className="text-sm">{searchQuery && searchEmptyMessage ? searchEmptyMessage : emptyMessage}</p>
           {onAdd && (
@@ -115,9 +112,7 @@ export default function BookGridPage({
                 </div>
               ) : (
                 <div className="w-full aspect-[2/3] rounded-lg mb-3 bg-gray-100 dark:bg-white/8 flex items-center justify-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-300 dark:text-[#444]">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                  </svg>
+                  <BookIcon size={32} strokeWidth={1.5} className="text-gray-300 dark:text-[#444]" />
                 </div>
               )}
               <p className="text-sm font-medium text-gray-900 dark:text-[#f0f0f0] truncate group-hover:text-accent transition-colors">{book.title}</p>

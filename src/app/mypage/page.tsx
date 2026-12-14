@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import SuggestionModal from '@/components/modal/SuggestionModal';
 import { getStreak } from '@/lib/readingSessionApi';
 import type { StreakDto } from '@/types/readingSession';
+import { ChevronLeftIcon, MessageIcon } from '@/components/ui/icons';
 
 export default function MyPage() {
   const router = useRouter();
@@ -79,9 +80,7 @@ export default function MyPage() {
           style={{ color: "var(--lg-text-secondary)" }}
           aria-label="뒤로가기"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
+          <ChevronLeftIcon />
         </button>
         <h1
           className="text-xl font-light tracking-[0.25em] uppercase"
@@ -148,9 +147,7 @@ export default function MyPage() {
           className="w-full max-w-md py-4 bg-white/5 border border-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center gap-2 hover:bg-white/10 transition-all"
           style={{ color: "var(--lg-text-secondary)" }}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-          </svg>
+          <MessageIcon strokeWidth={1.5} />
           기능 제안 / 버그 신고
         </button>
 

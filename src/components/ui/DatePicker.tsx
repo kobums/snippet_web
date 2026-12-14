@@ -3,6 +3,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 // 로컬 기준 'YYYY-MM-DD' (toISOString의 UTC 변환으로 인한 하루 밀림 방지)
 import { toLocalISO } from '@/lib/util';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
 
 interface DatePickerProps {
   value: string | null;                      // 'YYYY-MM-DD'
@@ -98,7 +99,7 @@ export function DatePicker({ value, onChange, onClose, anchorAlign = 'left', qui
           aria-label="이전 달"
           className="p-1 rounded-lg text-gray-500 dark:text-[#a0a0a0] hover:bg-gray-100 dark:hover:bg-white/8 transition-colors"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+          <ChevronLeftIcon />
         </button>
         <span className="text-sm font-semibold text-gray-900 dark:text-[#f0f0f0] tabular-nums">
           {viewYear}.{String(viewMonth + 1).padStart(2, '0')}
@@ -108,7 +109,7 @@ export function DatePicker({ value, onChange, onClose, anchorAlign = 'left', qui
           aria-label="다음 달"
           className="p-1 rounded-lg text-gray-500 dark:text-[#a0a0a0] hover:bg-gray-100 dark:hover:bg-white/8 transition-colors"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+          <ChevronRightIcon />
         </button>
       </div>
 

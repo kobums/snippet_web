@@ -7,6 +7,7 @@ import { calcProgress, filterBooksByQuery } from '@/lib/util';
 import { useBookStore } from '@/stores/useBookStore';
 import { useUIStore } from '@/stores/useUIStore';
 import PanelToolbar, { TabItem, SortItem } from '@/components/ui/PanelToolbar';
+import { CheckIcon, ClockIcon, OpenBookIcon } from '@/components/ui/icons';
 
 type FilterTab = 'waiting' | 'reading' | 'done';
 type SortOption = 'newest' | 'title' | 'author';
@@ -20,17 +21,17 @@ const tabs: TabItem<FilterTab>[] = [
   {
     key: 'waiting',
     label: '대기중',
-    icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+    icon: <ClockIcon size={14} />,
   },
   {
     key: 'reading',
     label: '진행중',
-    icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+    icon: <OpenBookIcon size={14} />,
   },
   {
     key: 'done',
     label: '완료/중단',
-    icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+    icon: <CheckIcon size={14} />,
   },
 ];
 

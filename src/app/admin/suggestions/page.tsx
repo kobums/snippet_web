@@ -6,6 +6,7 @@ import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { answerSuggestion, getAdminSuggestions } from '@/lib/suggestionApi';
 import type { AdminSuggestionDto } from '@/types/suggestion';
+import { ChevronLeftIcon, MessageIcon } from '@/components/ui/icons';
 
 const CATEGORY_LABELS: Record<string, { label: string; color: string }> = {
   FEATURE:     { label: '기능 요청', color: 'text-blue-500 bg-blue-50 dark:bg-blue-900/20' },
@@ -244,9 +245,7 @@ export default function AdminSuggestionsPage() {
             className="w-8 h-8 flex items-center justify-center rounded-full bg-white dark:bg-white/8 border border-gray-100 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/12 transition-colors text-gray-500 dark:text-[#a0a0a0]"
             aria-label="뒤로가기"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
+            <ChevronLeftIcon />
           </button>
           <h1 className="text-lg font-semibold text-gray-900 dark:text-[#f0f0f0]">건의사항 관리</h1>
         </header>
@@ -287,9 +286,7 @@ export default function AdminSuggestionsPage() {
           </div>
         ) : suggestions.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-[#555]">
-            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-3 opacity-50">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-            </svg>
+            <MessageIcon size={36} strokeWidth={1.5} className="mb-3 opacity-50" />
             <p className="text-sm">건의사항이 없습니다</p>
           </div>
         ) : (

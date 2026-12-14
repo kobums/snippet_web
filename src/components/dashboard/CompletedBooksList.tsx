@@ -5,6 +5,7 @@ import { UserBookDto } from '@/types/library';
 import { formatDate } from '@/lib/util';
 import { useUIStore } from '@/stores/useUIStore';
 import { CompletedBookCardSkeleton } from '@/components/ui/skeleton';
+import { BookIcon } from '@/components/ui/icons';
 
 interface CompletedBooksListProps {
   completedBooks: UserBookDto[];
@@ -18,9 +19,7 @@ export default function CompletedBooksList({ completedBooks, loading }: Complete
     <div className="liquid-panel p-4 sm:p-5 md:p-6 flex flex-col shrink-0">
       <div className="flex items-center justify-between mb-4 sm:mb-5 shrink-0">
         <div className="flex items-center gap-2 liquid-badge px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-700 dark:text-[#d0d0d0]">
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-          </svg>
+          <BookIcon size={13} />
           읽은 책
         </div>
         <span className="text-xs sm:text-sm text-gray-400 dark:text-[#666]">{completedBooks.length}권</span>
@@ -53,9 +52,7 @@ export default function CompletedBooksList({ completedBooks, loading }: Complete
               </div>
               <div className="px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5">
                 <h4 className="flex items-center gap-2 text-gray-900 dark:text-[#f0f0f0] font-medium text-sm sm:text-base leading-snug group-hover:text-accent transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400 dark:text-[#666] shrink-0">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                  </svg>
+                  <BookIcon size={13} className="text-gray-400 dark:text-[#666] shrink-0" />
                   <span className="truncate">{book.title}</span>
                 </h4>
                 <p className="text-xs sm:text-sm text-gray-400 dark:text-[#666] pl-5">{book.author}</p>
