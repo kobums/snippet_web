@@ -15,9 +15,3 @@ export const BOOK_PAGE_STATUS_LABELS: Record<string, { text: string; color: stri
   dropped:   { text: '중단',   color: 'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-[#a0a0a0]' },
   none:      { text: '미정',   color: 'bg-gray-100 text-gray-400 dark:bg-white/10 dark:text-[#666]' },
 };
-
-export const TYPE_LABELS: Record<string, string> = {
-  wish: '갖고싶은',
-  have: '보유중',
-  borrow: '빌린 책',
-};

@@ -1,6 +1,6 @@
 import { AuthRepository } from '@/core/domain/repositories/AuthRepository';
 import { AuthDataSource } from '@/data/datasources/AuthDataSource';
-import { LoginParams, RegisterParams, SendCodeParams, VerifyCodeParams } from '@/types/auth';
+import { LoginParams, RegisterParams, SendCodeParams } from '@/types/auth';
 import { User } from '@/core/domain/entities/User';
 import { clearSession, STORAGE_KEYS } from '@/lib/storage';
 
@@ -29,10 +29,6 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   async sendEmailCode(params: SendCodeParams): Promise<void> {
     await this.authDataSource.sendEmailCode(params);
-  }
-
-  async verifyCode(params: VerifyCodeParams): Promise<User> {
-    return this.authDataSource.verifyCode(params);
   }
 
   logout(): void {

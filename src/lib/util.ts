@@ -61,21 +61,3 @@ export const filterBooksByQuery = <T extends { title: string; author: string }>(
   const q = query.toLowerCase();
   return books.filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q));
 };
-
-/**
- * 문자열을 지정한 길이로 자르고 "..." 추가
- * @example truncate("긴 제목의 책", 6) → "긴 제목..."
- */
-export const truncate = (str: string, maxLength: number): string => {
-  if (!str) return '';
-  if (str.length <= maxLength) return str;
-  return str.slice(0, maxLength) + '...';
-};
-
-/**
- * 숫자에 천 단위 구분자 추가
- * @example formatNumber(12345) → "12,345"
- */
-export const formatNumber = (num: number): string => {
-  return num.toLocaleString('ko-KR');
-};

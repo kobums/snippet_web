@@ -283,7 +283,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
       await patchRecord(record.id, { type: editType, text: editText, tag: editTag || undefined, relatedPage: editRelatedPage !== '' ? Number(editRelatedPage) : undefined, isPublic: editType === 'snippet' ? editPublic : false });
       bumpRecords();
       toast.success('기록이 수정되었습니다');
-    } catch (e) {
+    } catch {
       setRecords(prev => prev.map(r => r.id === record.id ? record : r));
       toast.error('기록 수정에 실패했습니다.');
     }
@@ -298,7 +298,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
       await deleteRecord(record.id);
       bumpRecords();
       toast.success('기록이 삭제되었습니다');
-    } catch (e) {
+    } catch {
       setRecords(prev => [record, ...prev]);
       toast.error('기록 삭제에 실패했습니다.');
     }

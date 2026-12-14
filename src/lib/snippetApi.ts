@@ -25,7 +25,3 @@ export async function fetchArchive(): Promise<SnippetArchive[]> {
 export async function addArchive(snippetId: number): Promise<void> {
   await api.post("/snippets/archive", { snippetId });
 }
-
-export async function removeArchive(snippetId: number): Promise<void> {
-  await api.delete(`/snippets/archive/${snippetId}`);
-}

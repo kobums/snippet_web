@@ -3,12 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import { getRecommendations } from '@/lib/recommendApi';
 import type { BookRecommendDto } from '@/types/recommend';
-import { useUIStore } from '@/stores/useUIStore';
 
 export default function RecommendationCard() {
   const [books, setBooks] = useState<BookRecommendDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const { openSearchModal } = useUIStore();
 
   useEffect(() => {
     getRecommendations(6).then(setBooks).catch(() => {}).finally(() => setLoading(false));
