@@ -6,6 +6,7 @@ import { isOptimizableCover } from '@/lib/imageHosts';
 import { PopularBookDto } from '@/types/popular';
 import { getPopularBooks } from '@/lib/popularBookApi';
 import { addUserBook } from '@/lib/userBookApi';
+import { toLocalISO } from '@/lib/util';
 import { LibraryAddRequestDto } from '@/types/library';
 import toast from 'react-hot-toast';
 
@@ -53,10 +54,6 @@ const GENDER_FILTERS = [
 // ============================================================================
 // Helpers
 // ============================================================================
-function formatDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
 function formatCount(count: number): string {
   if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
   return count.toString();
@@ -124,8 +121,8 @@ export default function PopularBooks() {
       startDate.setDate(startDate.getDate() - currentPeriod.days);
 
       return getPopularBooks({
-        startDt: formatDate(startDate),
-        endDt: formatDate(endDate),
+        startDt: toLocalISO(startDate),
+        endDt: toLocalISO(endDate),
         kdc: kdc || undefined,
         age: age || undefined,
         gender: gender || undefined,

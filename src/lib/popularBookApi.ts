@@ -1,5 +1,5 @@
 import api from './api';
-import { PopularBookDto, PopularBooksParams } from '../types/popular';
+import { PopularBookDto, PopularBooksParams } from '@/types/popular';
 
 export const getPopularBooks = async (
   params: PopularBooksParams = {}

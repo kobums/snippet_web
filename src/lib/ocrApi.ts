@@ -1,8 +1,5 @@
 import api from './api';
-
-export interface OcrResult {
-  text: string;
-}
+import type { OcrResult } from '@/types/ocr';
 
 export const extractTextFromImage = async (file: File, engine = 'google'): Promise<OcrResult> => {
   const formData = new FormData();

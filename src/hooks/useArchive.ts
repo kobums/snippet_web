@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { addArchive as addArchiveApi } from "@/lib/api";
+import { addArchive as addArchiveApi } from "@/lib/snippetApi";
+import { STORAGE_KEYS } from "@/lib/storage";
 
-const SEEN_KEY = "snippet_seen_ids";
+const SEEN_KEY = STORAGE_KEYS.seenSnippetIds;
 
 function getStoredIds(key: string): number[] {
   if (typeof window === "undefined") return [];

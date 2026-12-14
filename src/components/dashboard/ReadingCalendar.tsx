@@ -4,6 +4,7 @@ import React from 'react';
 import { UserBookDto } from '@/types/library';
 import { useUIStore } from '@/stores/useUIStore';
 import { useBookStore } from '@/stores/useBookStore';
+import { CalendarIcon } from '@/components/ui/icons';
 
 interface ReadingCalendarProps {
   completedBooks: UserBookDto[];
@@ -42,9 +43,7 @@ export default function ReadingCalendar({ completedBooks }: ReadingCalendarProps
     <div className="liquid-panel p-4 sm:p-5 md:p-6 shrink-0">
       <div className="flex items-center justify-between mb-3 sm:mb-4">
         <div className="flex items-center gap-2 liquid-badge px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-700 dark:text-[#d0d0d0]">
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-          </svg>
+          <CalendarIcon size={13} />
           독서 달력
         </div>
         <span className="text-xs sm:text-sm text-gray-400 dark:text-[#666]">{viewYear}년 {viewMonth + 1}월</span>

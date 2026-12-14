@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { authRepository } from '@/core/di/authInstances';
+import { STORAGE_KEYS } from '@/lib/storage';
 
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -15,7 +16,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     const authOnlyPaths = ['/login', '/register', '/verify'];
     const isAuthOnlyPath = authOnlyPaths.includes(pathname);
 
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem(STORAGE_KEYS.token);
 
     if (!token) {
       if (!isPublicPath) {
@@ -41,9 +42,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         }
       })
       .catch(() => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('currentUser');
+        authRepository.logout();
         if (!isPublicPath) {
           router.replace('/login');
         } else {

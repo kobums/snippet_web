@@ -4,7 +4,9 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { UserBookDto } from '@/types/library';
 import { getUserBooks } from '@/lib/userBookApi';
 import { addSession } from '@/lib/readingSessionApi';
+import { toLocalISO } from '@/lib/util';
 import toast from 'react-hot-toast';
+import { ArrowRightIcon, CloseIcon } from '@/components/ui/icons';
 
 interface Props {
   isOpen: boolean;
@@ -20,11 +22,6 @@ function formatTime(seconds: number) {
   const s = seconds % 60;
   if (h > 0) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-function todayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export default function SessionTimerModal({ isOpen, onClose, onSaved }: Props) {
@@ -100,7 +97,7 @@ export default function SessionTimerModal({ isOpen, onClose, onSaved }: Props) {
         durationSeconds: elapsed,
         startPage: sp,
         endPage: ep,
-        sessionDate: todayStr(),
+        sessionDate: toLocalISO(new Date()),
       });
       toast.success('독서 세션이 저장되었습니다.');
       onSaved();
@@ -138,9 +135,7 @@ export default function SessionTimerModal({ isOpen, onClose, onSaved }: Props) {
         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100 dark:border-white/8">
           <h2 className="text-base font-semibold text-gray-900 dark:text-[#f0f0f0]">독서 세션 기록</h2>
           <button onClick={handleClose} className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-gray-400 dark:text-[#666]">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
+            <CloseIcon size={14} />
           </button>
         </div>
 
@@ -242,9 +237,7 @@ export default function SessionTimerModal({ isOpen, onClose, onSaved }: Props) {
                 />
               </div>
               <div className="flex items-end pb-2.5 text-gray-300 dark:text-[#444]">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-                </svg>
+                <ArrowRightIcon size={14} />
               </div>
               <div className="flex-1">
                 <label className="text-xs font-medium text-gray-500 dark:text-[#a0a0a0] uppercase tracking-wide mb-1.5 block">종료 페이지</label>

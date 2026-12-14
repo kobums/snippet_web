@@ -9,40 +9,13 @@ import { handleApiError } from '@/lib/errorHandler';
 import PanelToolbar from '@/components/ui/PanelToolbar';
 import { LibraryCardSkeleton } from '@/components/ui/skeleton';
 import { DatePicker } from '@/components/ui/DatePicker';
+import { formatDotDate } from '@/lib/util';
+import { extendedReturnDate, getReturnDueInfo, isOverdue } from '@/lib/returnDate';
+import { CalendarIcon, PlusIcon } from '@/components/ui/icons';
 
 interface BorrowedBooksProps {
   books: UserBookDto[];
   loading: boolean;
-}
-
-function getDDayInfo(returnDate: string | null | undefined): { label: string; color: string; bg: string } | null {
-  if (!returnDate) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const due = new Date(returnDate);
-  due.setHours(0, 0, 0, 0);
-  const diff = Math.round((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-
-  if (diff < 0) return { label: `연체 ${-diff}일`, color: 'text-red-600 dark:text-red-400', bg: 'bg-red-50 border-red-200 dark:bg-red-500/10 dark:border-red-500/20' };
-  if (diff === 0) return { label: '오늘 반납', color: 'text-orange-600 dark:text-orange-400', bg: 'bg-orange-50 border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/20' };
-  if (diff <= 3) return { label: `D-${diff}`, color: 'text-orange-600 dark:text-orange-400', bg: 'bg-orange-50 border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/20' };
-  return { label: `D-${diff}`, color: 'text-green-600 dark:text-green-400', bg: 'bg-green-50 border-green-200 dark:bg-green-500/10 dark:border-green-500/20' };
-}
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function toLocalISO(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** 반납 연기용 새 날짜: 기존 반납일 +7일 */
-function extendedReturnDate(returnDate: string): string {
-  const target = new Date(returnDate.split('T')[0]);
-  target.setDate(target.getDate() + 7);
-  return toLocalISO(target);
 }
 
 export default function BorrowedBooks({ books, loading }: BorrowedBooksProps) {
@@ -71,14 +44,7 @@ export default function BorrowedBooks({ books, loading }: BorrowedBooksProps) {
     setEditingReturnDate(book.id);
   };
 
-  const overdueCount = books.filter(b => {
-    if (!b.returnDate) return false;
-    const due = new Date(b.returnDate);
-    due.setHours(0, 0, 0, 0);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return due < today;
-  }).length;
+  const overdueCount = books.filter(b => isOverdue(b.returnDate)).length;
 
   return (
     <div className="liquid-panel p-5">
@@ -103,7 +69,7 @@ export default function BorrowedBooks({ books, loading }: BorrowedBooksProps) {
           <div className="text-xs text-gray-400 dark:text-[#666] py-4 text-center">빌린 책이 없습니다.</div>
         ) : (
           books.map(book => {
-            const dday = getDDayInfo(book.returnDate);
+            const dday = getReturnDueInfo(book.returnDate);
             return (
               <div
                 key={book.id}
@@ -136,11 +102,9 @@ export default function BorrowedBooks({ books, loading }: BorrowedBooksProps) {
                             : 'bg-gray-50 border-gray-200 text-gray-400 dark:bg-white/5 dark:border-white/10 dark:text-[#666] hover:text-gray-600'
                         }`}
                       >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
+                        <CalendarIcon size={10} />
                         {book.returnDate
-                          ? <>{formatDate(book.returnDate)} {dday && <span className="font-semibold">({dday.label})</span>}</>
+                          ? <>{formatDotDate(book.returnDate)} {dday && <span className="font-semibold">({dday.label})</span>}</>
                           : '반납 기한 설정'
                         }
                       </button>
@@ -195,7 +159,7 @@ export default function BorrowedBooks({ books, loading }: BorrowedBooksProps) {
         onClick={() => openSearchModal({ allowedActions: ['borrow'], defaultStatus: 'reading', onSuccess: loadDashboard })}
         className="mt-1 flex items-center justify-center gap-2 text-xs text-gray-400 dark:text-[#666] hover:text-gray-600 dark:hover:text-[#a0a0a0] transition-colors px-3 py-2 w-full"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <PlusIcon size={14} />
         새 페이지
       </button>
     </div>

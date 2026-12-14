@@ -1,8 +1,10 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import { addSuggestion, getMySuggestions, SuggestionDto } from '@/lib/suggestionApi';
+import { addSuggestion, getMySuggestions } from '@/lib/suggestionApi';
+import type { SuggestionDto } from '@/types/suggestion';
 import toast from 'react-hot-toast';
+import { CloseIcon, MessageIcon } from '@/components/ui/icons';
 
 interface Props {
   isOpen: boolean;
@@ -95,9 +97,7 @@ export default function SuggestionModal({ isOpen, onClose }: Props) {
         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100 dark:border-white/8 shrink-0">
           <h2 className="text-base font-semibold text-gray-900 dark:text-[#f0f0f0]">기능 제안 / 버그 신고</h2>
           <button onClick={handleClose} className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-gray-400 dark:text-[#666]">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
+            <CloseIcon size={14} />
           </button>
         </div>
 
@@ -183,9 +183,7 @@ export default function SuggestionModal({ isOpen, onClose }: Props) {
                 </div>
               ) : history.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-gray-400 dark:text-[#555]">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-3 opacity-50">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                  </svg>
+                  <MessageIcon size={36} strokeWidth={1.5} className="mb-3 opacity-50" />
                   <p className="text-sm">제출한 제안이 없습니다</p>
                 </div>
               ) : (

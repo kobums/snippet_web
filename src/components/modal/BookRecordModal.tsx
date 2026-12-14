@@ -13,6 +13,7 @@ import { UserBookDto } from '@/types/library';
 import { useBookStore } from '@/stores/useBookStore';
 import { useRecordStore } from '@/stores/useRecordStore';
 import { TimelineRecordSkeleton } from '@/components/ui/skeleton';
+import { ArrowRightIcon, ClockIcon, PlusIcon } from '@/components/ui/icons';
 
 // 임시 ID 생성 유틸리티
 let tempRecordIdCounter = -1;
@@ -282,7 +283,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
       await patchRecord(record.id, { type: editType, text: editText, tag: editTag || undefined, relatedPage: editRelatedPage !== '' ? Number(editRelatedPage) : undefined, isPublic: editType === 'snippet' ? editPublic : false });
       bumpRecords();
       toast.success('기록이 수정되었습니다');
-    } catch (e) {
+    } catch {
       setRecords(prev => prev.map(r => r.id === record.id ? record : r));
       toast.error('기록 수정에 실패했습니다.');
     }
@@ -297,7 +298,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
       await deleteRecord(record.id);
       bumpRecords();
       toast.success('기록이 삭제되었습니다');
-    } catch (e) {
+    } catch {
       setRecords(prev => [record, ...prev]);
       toast.error('기록 삭제에 실패했습니다.');
     }
@@ -507,9 +508,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
                 </div>
               ) : sessions.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-[#666]">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-3 opacity-50">
-                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                  </svg>
+                  <ClockIcon size={40} strokeWidth={1.5} className="mb-3 opacity-50" />
                   <p className="text-sm">이 책의 독서 세션이 없습니다</p>
                   <p className="text-xs mt-1 opacity-60">앱에서 타이머를 사용해 세션을 기록해보세요</p>
                 </div>
@@ -525,16 +524,12 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
                       </div>
                       <div className="flex items-center gap-3 text-sm mb-2 text-gray-600 dark:text-[#a0a0a0]">
                         <span>{session.startPage}p</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-40">
-                          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-                        </svg>
+                        <ArrowRightIcon size={12} className="opacity-40" />
                         <span>{session.endPage}p</span>
                         <span className="ml-auto text-xs font-semibold text-emerald-600 dark:text-emerald-400">+{session.pagesRead}p</span>
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-gray-400 dark:text-[#666]">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                        </svg>
+                        <ClockIcon size={12} strokeWidth={1.5} />
                         <span>페이스: {formatSessionPace(session.secondsPerPage)}</span>
                       </div>
                     </div>
@@ -689,10 +684,7 @@ export default function BookRecordModal({ isOpen, onClose, book }: BookRecordMod
               }}
               className="absolute bottom-8 right-8 w-14 h-14 bg-primary rounded-full shadow-lg shadow-primary/20 flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-all z-20"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
+              <PlusIcon size={24} />
             </button>
           )}
 

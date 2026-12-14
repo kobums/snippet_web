@@ -6,30 +6,20 @@ import { UserBookDto } from '@/types/library';
 import { getAllSessions } from '@/lib/readingSessionApi';
 import { getUserBooks } from '@/lib/userBookApi';
 import { handleApiError } from '@/lib/errorHandler';
+import { formatDotDate, formatDuration } from '@/lib/util';
 import { useUIStore } from '@/stores/useUIStore';
 import SessionDetailModal from '@/components/modal/SessionDetailModal';
 import SessionTimerModal from '@/components/modal/SessionTimerModal';
 import SessionCalendar from '@/components/dashboard/SessionCalendar';
+import { ArrowRightIcon, BookIcon, ClockIcon, CloseIcon, SearchIcon, SortIcon } from '@/components/ui/icons';
 
 type SortOption = 'newest' | 'oldest';
 
-function formatDate(dateStr: string) {
-  try {
-    const d = new Date(dateStr);
-    const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
-    return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${weekdays[d.getDay()]})`;
-  } catch {
-    return dateStr;
-  }
-}
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
-function formatDuration(seconds: number) {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  if (h > 0) return `${h}시간 ${m}분`;
-  if (m > 0) return `${m}분 ${s}초`;
-  return `${s}초`;
+/** "YYYY.MM.DD (요일)" */
+function formatDate(dateStr: string) {
+  return `${formatDotDate(dateStr)} (${WEEKDAYS[new Date(dateStr).getDay()]})`;
 }
 
 function formatPace(secondsPerPage: number) {
@@ -47,25 +37,19 @@ function SessionCard({ session, onClick }: { session: ReadingSessionDto; onClick
 
       <div className="border-t border-gray-100 dark:border-white/8 pt-3 flex flex-col gap-2">
         <div className="flex items-center gap-1.5">
-          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400 dark:text-[#666] shrink-0">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-          </svg>
+          <BookIcon size={12} strokeWidth={1.5} className="text-gray-400 dark:text-[#666] shrink-0" />
           <span className="text-xs text-gray-600 dark:text-[#a0a0a0] truncate font-medium">{session.bookTitle}</span>
         </div>
 
         <div className="flex items-center gap-3 text-sm">
           <span className="text-gray-500 dark:text-[#a0a0a0]">{session.startPage}p</span>
-          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-300 dark:text-[#444]">
-            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-          </svg>
+          <ArrowRightIcon size={12} className="text-gray-300 dark:text-[#444]" />
           <span className="text-gray-500 dark:text-[#a0a0a0]">{session.endPage}p</span>
           <span className="ml-auto text-xs font-semibold text-emerald-600">+{session.pagesRead}p</span>
         </div>
 
         <div className="flex items-center gap-1.5 text-xs text-gray-400 dark:text-[#666]">
-          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-          </svg>
+          <ClockIcon size={12} strokeWidth={1.5} />
           <span>페이스: {formatPace(session.secondsPerPage)}</span>
         </div>
       </div>
@@ -148,9 +132,7 @@ export default function SessionListPage() {
             onClick={() => setShowTimer(true)}
             className="flex items-center gap-1.5 px-3 py-2 bg-accent text-white rounded-xl text-sm font-medium hover:bg-accent/90 transition-all shadow-sm shadow-accent/20"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-            </svg>
+            <ClockIcon size={14} />
             기록하기
           </button>
         </div>
@@ -179,9 +161,7 @@ export default function SessionListPage() {
             className="flex items-center gap-1.5 px-2.5 py-1 bg-accent/10 text-accent rounded-full text-xs font-medium hover:bg-accent/20 transition-colors"
           >
             {selectedDate.replace(/-/g, '.')}
-            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
+            <CloseIcon size={10} strokeWidth={2.5} />
           </button>
         </div>
       )}
@@ -190,9 +170,7 @@ export default function SessionListPage() {
       {!selectedDate && (
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-6">
           <div className="relative flex-1">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#666]">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#666]" />
             <input
               type="text"
               placeholder="책 제목으로 검색..."
@@ -206,9 +184,7 @@ export default function SessionListPage() {
               onClick={() => setShowSortMenu(p => !p)}
               className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/60 border border-gray-200 dark:bg-white/5 dark:border-white/8 text-sm text-gray-600 dark:text-[#a0a0a0] hover:bg-white dark:hover:bg-white/10 transition-all"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="8" y2="18"/>
-              </svg>
+              <SortIcon size={14} />
               {sortOption === 'newest' ? '최신순' : '오래된순'}
             </button>
             {showSortMenu && (
@@ -233,9 +209,7 @@ export default function SessionListPage() {
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-[#666]">
-          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-4 opacity-50">
-            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-          </svg>
+          <ClockIcon size={48} strokeWidth={1.5} className="mb-4 opacity-50" />
           <p className="text-sm">
             {selectedDate ? '해당 날짜에 세션이 없습니다' : searchQuery ? '검색 결과가 없습니다' : '기록된 독서 세션이 없습니다'}
           </p>

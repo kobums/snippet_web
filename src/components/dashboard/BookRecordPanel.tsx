@@ -15,6 +15,7 @@ import RecordForm from './record/RecordForm';
 import RecordList from './record/RecordList';
 import BookRecordModal from '@/components/modal/BookRecordModal';
 import SessionDetailModal from '@/components/modal/SessionDetailModal';
+import { BookIcon, ClockIcon, PenIcon, PlusIcon, StarIcon } from '@/components/ui/icons';
 
 type RecordTab = 'diary' | 'underline' | 'review';
 type AllTab = RecordTab | 'session';
@@ -24,22 +25,22 @@ const recordTabs: TabItem<AllTab>[] = [
   {
     key: 'diary',
     label: '이달의 일기',
-    icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
+    icon: <BookIcon size={14} />,
   },
   {
     key: 'underline',
     label: '이달의 밑줄',
-    icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a3 3 0 1 1 1.32-1.32L7 12V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v8l2.34 5.68a3 3 0 1 1-1.32 1.32L12 14Z"/></svg>,
+    icon: <PenIcon size={14} />,
   },
   {
     key: 'review',
     label: '이달의 리뷰',
-    icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+    icon: <StarIcon size={14} />,
   },
   {
     key: 'session',
     label: '이달의 세션',
-    icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+    icon: <ClockIcon size={14} />,
   },
 ];
 
@@ -265,9 +266,7 @@ export default function BookRecordPanel({ books }: BookRecordPanelProps) {
             </div>
           ) : displaySessions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-gray-400 dark:text-[#666]">
-              <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-2 opacity-40">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-              </svg>
+              <ClockIcon size={36} strokeWidth={1.5} className="mb-2 opacity-40" />
               <p className="text-xs">이달의 독서 세션이 없습니다</p>
             </div>
           ) : (
@@ -310,7 +309,7 @@ export default function BookRecordPanel({ books }: BookRecordPanelProps) {
       {!isSessionTab && !showForm && displayRecords.length > 0 && (
         <button onClick={() => openForm()}
           className="mt-3 sm:mt-4 flex items-center gap-2 text-xs sm:text-sm text-gray-400 dark:text-[#666] hover:text-gray-600 dark:hover:text-[#a0a0a0] transition-colors px-3 sm:px-4 py-2 sm:py-2.5 w-full border-t border-gray-50">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <PlusIcon size={14} />
           새 페이지
         </button>
       )}

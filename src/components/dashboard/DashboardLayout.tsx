@@ -4,8 +4,8 @@ import React, { useEffect } from 'react';
 import { useBookStore } from '@/stores/useBookStore';
 import DashboardStats from './DashboardStats';
 import ReadingProgress from './ReadingProgress';
-import BookLibrary from '../library/BookLibrary';
-import SwipeableTabs from '../common/SwipeableTabs';
+import BookLibrary from '@/components/library/BookLibrary';
+import SwipeableTabs from '@/components/common/SwipeableTabs';
 
 
 export default function DashboardLayout() {

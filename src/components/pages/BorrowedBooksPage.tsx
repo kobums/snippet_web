@@ -1,74 +1,26 @@
 "use client"
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { UserBookDto } from '@/types/library';
-import { getUserBooks, patchUserBook } from '@/lib/userBookApi';
+import { patchUserBook } from '@/lib/userBookApi';
 import { useUIStore } from '@/stores/useUIStore';
-import { useReloadOnBookModalClose } from '@/hooks/useReloadOnBookModalClose';
+import { useUserBookList } from '@/hooks/useUserBookList';
 import { handleApiError } from '@/lib/errorHandler';
 import { BookGridSkeleton } from '@/components/ui/skeleton';
 import { DatePicker } from '@/components/ui/DatePicker';
+import { BOOK_PAGE_STATUS_LABELS } from '@/lib/constants';
+import { filterBooksByQuery, formatDotDate } from '@/lib/util';
+import { extendedReturnDate, getReturnDueInfo, isOverdue } from '@/lib/returnDate';
 
-const STATUS_LABELS: Record<string, { text: string; color: string }> = {
-  waiting:   { text: '대기중', color: 'bg-warning/15 text-amber-700 dark:text-amber-400' },
-  reading:   { text: '읽는중', color: 'bg-info/15 text-info' },
-  completed: { text: '완독',   color: 'bg-secondary/15 text-secondary' },
-  dropped:   { text: '중단',   color: 'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-[#a0a0a0]' },
-  none:      { text: '미정',   color: 'bg-gray-100 text-gray-400 dark:bg-white/10 dark:text-[#666]' },
-};
-
-function getDDayInfo(returnDate: string | null | undefined) {
-  if (!returnDate) return null;
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const due = new Date(returnDate); due.setHours(0, 0, 0, 0);
-  const diff = Math.round((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  if (diff < 0) return { label: `연체 ${-diff}일`, cls: 'bg-red-50 text-red-600 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20' };
-  if (diff === 0) return { label: '오늘 반납', cls: 'bg-orange-50 text-orange-600 border-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:border-orange-500/20' };
-  if (diff <= 3) return { label: `D-${diff}`, cls: 'bg-orange-50 text-orange-600 border-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:border-orange-500/20' };
-  return { label: `D-${diff}`, cls: 'bg-green-50 text-green-600 border-green-200 dark:bg-green-500/10 dark:text-green-400 dark:border-green-500/20' };
-}
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function toLocalISO(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** 반납 연기용 새 날짜: 기존 반납일 +7일 */
-function extendedReturnDate(returnDate: string): string {
-  const target = new Date(returnDate.split('T')[0]);
-  target.setDate(target.getDate() + 7);
-  return toLocalISO(target);
-}
-
+// 아이콘 선 끝·검색창 포커스 테두리가 다른 서재 페이지와 달라 BookGridPage로 묶지 않고 화면을 따로 둔다.
 export default function BorrowedBooksPage() {
-  const [books, setBooks] = useState<UserBookDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const { openBookRecord, openSearchModal } = useUIStore();
-
-  // 목록을 받아 온다. 로딩 표시는 부르는 쪽에서 켠다.
-  const fetchBooks = () =>
-    getUserBooks()
-      .then(allBooks => setBooks(allBooks.filter(b => b.type === 'borrow')))
-      .catch(e => handleApiError(e, '빌린 책을 불러오는데 실패했습니다.'))
-      .finally(() => setLoading(false));
-
-  // 다시 불러오기(기록 모달 닫힘·책 추가 뒤): 스켈레톤을 켜고 받아 온다.
-  const loadBooks = () => {
-    setLoading(true);
-    return fetchBooks();
-  };
-
-  // 첫 로딩: loading 초깃값이 true라 따로 켜지 않는다.
-  useEffect(() => { fetchBooks(); }, []);
-
-  // 기록 모달에서 바꾼 상태/진도를 목록에 반영
-  useReloadOnBookModalClose(loadBooks);
+  const { books, setBooks, loading, loadBooks } = useUserBookList(
+    allBooks => allBooks.filter(b => b.type === 'borrow'),
+    '빌린 책을 불러오는데 실패했습니다.',
+  );
 
   const handleReturn = async (e: React.MouseEvent, book: UserBookDto) => {
     e.stopPropagation();
@@ -90,18 +42,9 @@ export default function BorrowedBooksPage() {
     }
   };
 
-  const overdueCount = books.filter(b => {
-    if (!b.returnDate) return false;
-    const due = new Date(b.returnDate); due.setHours(0, 0, 0, 0);
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    return due < today;
-  }).length;
+  const overdueCount = books.filter(b => isOverdue(b.returnDate)).length;
 
-  const filteredBooks = books.filter(b => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
-  });
+  const filteredBooks = filterBooksByQuery(books, searchQuery);
 
   return (
     <div className="flex-1 px-4 sm:px-6 md:px-8 py-4 sm:py-6">
@@ -156,9 +99,9 @@ export default function BorrowedBooksPage() {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
           {filteredBooks.map(book => {
-            const statusInfo = STATUS_LABELS[book.status] || STATUS_LABELS.none;
+            const statusInfo = BOOK_PAGE_STATUS_LABELS[book.status] || BOOK_PAGE_STATUS_LABELS.none;
             const progressPercent = book.totalPage > 0 ? Math.round((book.readPage / book.totalPage) * 100) : 0;
-            const dday = getDDayInfo(book.returnDate);
+            const dday = getReturnDueInfo(book.returnDate);
             return (
               <div
                 key={book.id}
@@ -183,9 +126,9 @@ export default function BorrowedBooksPage() {
                 <div className="mt-2 relative" onClick={(e) => e.stopPropagation()}>
                   <button
                     onClick={(e) => { e.stopPropagation(); setEditingId(book.id); }}
-                    className={`w-full text-[10px] font-medium px-2 py-1 rounded-md border transition-colors text-left ${dday ? `${dday.cls}` : 'bg-gray-50 border-gray-200 text-gray-400 dark:bg-white/5 dark:border-white/10 dark:text-[#666]'}`}
+                    className={`w-full text-[10px] font-medium px-2 py-1 rounded-md border transition-colors text-left ${dday ? `${dday.bg} ${dday.color}` : 'bg-gray-50 border-gray-200 text-gray-400 dark:bg-white/5 dark:border-white/10 dark:text-[#666]'}`}
                   >
-                    {book.returnDate ? `${formatDate(book.returnDate)}${dday ? ` (${dday.label})` : ''}` : '반납 기한 설정'}
+                    {book.returnDate ? `${formatDotDate(book.returnDate)}${dday ? ` (${dday.label})` : ''}` : '반납 기한 설정'}
                   </button>
                   {editingId === book.id && (
                     <DatePicker

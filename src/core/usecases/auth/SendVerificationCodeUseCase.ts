@@ -1,5 +1,5 @@
-import { AuthRepository } from '../../domain/repositories/AuthRepository';
-import { SendCodeParams } from '../../../types/auth';
+import { AuthRepository } from '@/core/domain/repositories/AuthRepository';
+import { SendCodeParams } from '@/types/auth';
 
 export class SendVerificationCodeUseCase {
   constructor(private authRepository: AuthRepository) {}

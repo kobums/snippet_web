@@ -32,9 +32,9 @@ src/
 │   ├── modal/              # BookSearchModal, BookRecordModal
 │   ├── dashboard/          # 대시보드 관련 (stats/, record/ 하위)
 │   ├── library/            # BookLibrary, ReadingBooks, WishlistBooks 등
-│   ├── pages/              # OwnedBooksPage, BorrowedBooksPage 등
+│   ├── pages/              # OwnedBooksPage, BorrowedBooksPage 등 (공통 화면은 BookGridPage)
 │   ├── common/             # SwipeableTabs
-│   └── ui/                 # 공통 UI (EmptyState, skeleton/ 등)
+│   └── ui/                 # 공통 UI (icons, EmptyState, skeleton/ 등)
 ├── stores/
 │   ├── useBookStore.ts     # 도서 상태 (Optimistic UI, 임시 ID)
 │   └── useUIStore.ts       # UI 상태 (모달 제어)
@@ -43,17 +43,22 @@ src/
 │   ├── library.ts          # UserBookDto, BookSearchDto
 │   ├── record.ts           # RecordDto, RecordAddRequestDto
 │   ├── stats.ts            # MonthlyStatsDto, YearlyStatsDto 등
+│   ├── suggestion.ts       # SuggestionDto, AdminSuggestionDto 등
 │   └── auth.ts             # LoginParams, RegisterParams
 ├── lib/
-│   ├── api.ts              # Axios 인스턴스 + snippet API
+│   ├── api.ts              # Axios 인스턴스 (토큰 첨부·401 갱신)
+│   ├── snippetApi.ts       # /snippets/* API
 │   ├── bookApi.ts          # /books/* API
 │   ├── userBookApi.ts      # /userbooks/* API
 │   ├── recordApi.ts        # /records/* API
 │   ├── statsApi.ts         # /userbooks/stats/* API
-│   ├── constants.ts        # STATUS_LABELS, TYPE_LABELS
-│   └── util.ts             # formatDate, calcProgress 등
+│   ├── storage.ts          # localStorage 키(STORAGE_KEYS), clearSession
+│   ├── returnDate.ts       # 빌린 책 반납 기한(D-day, 연체, 연기)
+│   ├── constants.ts        # STATUS_LABELS, BOOK_PAGE_STATUS_LABELS
+│   └── util.ts             # formatDate, toLocalISO, formatDuration, filterBooksByQuery 등
 ├── hooks/
 │   ├── useArchive.ts       # localStorage 기반 아카이브
+│   ├── useUserBookList.ts  # 서재 하위 페이지 목록 불러오기
 │   └── useMediaQuery.ts    # 반응형 breakpoint
 ├── core/                   # Clean Architecture (Auth)
 │   ├── domain/             # User 엔티티, AuthRepository 인터페이스
@@ -84,6 +89,9 @@ src/
 - `NEXT_PUBLIC_API_URL` - API 베이스 URL
 
 ## 컨벤션
-- Path alias: `@/*` → `./src/*`
+- Path alias: `@/*` → `./src/*` (상위 폴더 상대 경로 `../` 대신 사용)
+- API 함수는 `lib/xxxApi.ts`, 응답·요청 타입은 `types/`에 둔다. 쿼리 문자열은 axios `params`로 넘긴다
+- 아이콘은 `components/ui/icons.tsx` 컴포넌트를 쓴다 (같은 SVG를 화면에 직접 그리지 않기)
+- localStorage 키는 `lib/storage.ts`의 `STORAGE_KEYS`로만 접근
 - API URL에 하이픈(-) 사용 금지
 - 서버 포트: 9008 (Docker)

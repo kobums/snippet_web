@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
-import { useThemeStore } from '@/stores/useThemeStore';
+import { restoreThemeFromStorage, useThemeStore } from '@/stores/useThemeStore';
 
 /**
  * 앱 전체에서 단 하나만 마운트되는 토스트 컨테이너.
@@ -15,12 +15,7 @@ export default function AppToaster() {
 
   // 스토어를 localStorage 저장값으로 초기화 (AppShell 밖 페이지에서도 테마 반영)
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('snippet-theme') as 'light' | 'dark' | 'system' | null;
-      if (saved && ['light', 'dark', 'system'].includes(saved)) {
-        useThemeStore.setState({ theme: saved });
-      }
-    } catch {}
+    restoreThemeFromStorage();
   }, []);
 
   // theme 구독으로 재렌더 → effectiveDark 재평가

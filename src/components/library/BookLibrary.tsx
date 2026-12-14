@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { UserBookDto } from '@/types/library';
+import { filterBooksByQuery } from '@/lib/util';
 import RecentlyAddedBooks from './RecentlyAddedBooks';
 import ReadingBooks from './ReadingBooks';
 import BorrowedBooks from './BorrowedBooks';
@@ -16,11 +17,7 @@ interface BookLibraryProps {
 export default function BookLibrary({ books, loading }: BookLibraryProps) {
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredBooks = books.filter(b => {
-    if (!searchQuery) return true;
-    const lowerQ = searchQuery.toLowerCase();
-    return b.title.toLowerCase().includes(lowerQ) || b.author.toLowerCase().includes(lowerQ);
-  });
+  const filteredBooks = filterBooksByQuery(books, searchQuery);
 
   const readingBooks = filteredBooks.filter(b => b.status === 'reading');
   // borrow 중인 책만 (return=반납 완료 제외)
