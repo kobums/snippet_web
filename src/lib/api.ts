@@ -1,5 +1,6 @@
 import axios from "axios";
 import { SnippetArchive, SnippetCardsResponse } from "@/types/snippet";
+import { clearSession, STORAGE_KEYS } from "@/lib/storage";
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8008/api",
@@ -8,7 +9,7 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     if (typeof window !== "undefined") {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem(STORAGE_KEYS.token);
       if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -28,14 +29,14 @@ function refreshAccessToken(): Promise<string> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
-    const refreshToken = localStorage.getItem("refreshToken");
+    const refreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken);
     if (!refreshToken) {
       throw new Error("no refresh token");
     }
     const refreshClient = axios.create({ baseURL: api.defaults.baseURL });
     const { data } = await refreshClient.post("/auth/refresh", { refreshToken });
-    localStorage.setItem("token", data.token);
-    localStorage.setItem("refreshToken", data.refreshToken);
+    localStorage.setItem(STORAGE_KEYS.token, data.token);
+    localStorage.setItem(STORAGE_KEYS.refreshToken, data.refreshToken);
     return data.token as string;
   })();
 
@@ -45,12 +46,6 @@ function refreshAccessToken(): Promise<string> {
   });
 
   return refreshPromise;
-}
-
-function clearSession() {
-  localStorage.removeItem("token");
-  localStorage.removeItem("refreshToken");
-  localStorage.removeItem("currentUser");
 }
 
 // 토큰 갱신을 시도하지 않을 엔드포인트: refresh 자신(무한루프 방지)과
@@ -85,10 +80,10 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      const refreshToken = localStorage.getItem("refreshToken");
+      const refreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken);
 
       if (!refreshToken) {
-        localStorage.removeItem("token");
+        localStorage.removeItem(STORAGE_KEYS.token);
         // 공개 엔드포인트(snippets/cards)는 리다이렉트 없이 에러만 전파
         if (!requestUrl.startsWith("/snippets/cards")) {
           window.location.href = "/login";

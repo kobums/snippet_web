@@ -6,7 +6,7 @@ import Sidebar from './Sidebar';
 import BookSearchModal from '../modal/BookSearchModal';
 import BookRecordModal from '../modal/BookRecordModal';
 import { useUIStore } from '@/stores/useUIStore';
-import { useThemeStore } from '@/stores/useThemeStore';
+import { restoreThemeFromStorage, useThemeStore } from '@/stores/useThemeStore';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -23,12 +23,7 @@ export default function AppShell({ children }: AppShellProps) {
 
   // 스토어를 localStorage 저장값으로 초기화
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('snippet-theme') as 'light' | 'dark' | 'system' | null;
-      if (saved && ['light', 'dark', 'system'].includes(saved)) {
-        useThemeStore.setState({ theme: saved });
-      }
-    } catch {}
+    restoreThemeFromStorage();
   }, []);
 
   const cycleTheme = () => {

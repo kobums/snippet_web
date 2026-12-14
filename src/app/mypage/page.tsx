@@ -14,11 +14,7 @@ export default function MyPage() {
   // 로그인 때 localStorage에 저장된 사용자 정보로 시작한다. 이 페이지는 AuthProvider가
   // 클라이언트에서 인증을 확인한 뒤에야 마운트되므로(서버 렌더·하이드레이션 대상이 아님)
   // 첫 렌더에서 바로 읽어도 서버 출력과 어긋나지 않는다.
-  const [user, setUser] = useState<User | null>(() => {
-    if (typeof window === 'undefined') return null;
-    const userStr = localStorage.getItem('currentUser');
-    return userStr ? JSON.parse(userStr) : null;
-  });
+  const [user, setUser] = useState<User | null>(() => authRepository.getCurrentUser());
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showSuggestion, setShowSuggestion] = useState(false);
@@ -35,9 +31,7 @@ export default function MyPage() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('currentUser');
+    authRepository.logout();
     router.push('/login');
   };
 

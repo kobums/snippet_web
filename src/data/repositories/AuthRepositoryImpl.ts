@@ -2,6 +2,7 @@ import { AuthRepository } from '../../core/domain/repositories/AuthRepository';
 import { AuthDataSource } from '../datasources/AuthDataSource';
 import { LoginParams, RegisterParams, SendCodeParams, VerifyCodeParams } from '../../types/auth';
 import { User } from '../../core/domain/entities/User';
+import { clearSession, STORAGE_KEYS } from '@/lib/storage';
 
 export class AuthRepositoryImpl implements AuthRepository {
   constructor(private authDataSource: AuthDataSource) {}
@@ -36,9 +37,7 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   logout(): void {
     if (typeof window !== 'undefined') {
-      localStorage.removeItem('token');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('currentUser');
+      clearSession();
     }
   }
 
@@ -66,7 +65,7 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   getCurrentUser(): User | null {
     if (typeof window !== 'undefined') {
-      const userStr = localStorage.getItem('currentUser');
+      const userStr = localStorage.getItem(STORAGE_KEYS.currentUser);
       return userStr ? JSON.parse(userStr) : null;
     }
     return null;
@@ -74,7 +73,7 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   private saveToken(token: string): void {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('token', token);
+      localStorage.setItem(STORAGE_KEYS.token, token);
     }
   }
 
@@ -86,15 +85,15 @@ export class AuthRepositoryImpl implements AuthRepository {
   private replaceRefreshToken(token?: string | null): void {
     if (typeof window === 'undefined') return;
     if (token) {
-      localStorage.setItem('refreshToken', token);
+      localStorage.setItem(STORAGE_KEYS.refreshToken, token);
     } else {
-      localStorage.removeItem('refreshToken');
+      localStorage.removeItem(STORAGE_KEYS.refreshToken);
     }
   }
 
   private saveCurrentUser(user: User): void {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('currentUser', JSON.stringify(user));
+      localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(user));
     }
   }
 }

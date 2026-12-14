@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useRef } from 'react';
+import { STORAGE_KEYS } from '@/lib/storage';
 
 const NAV_ITEMS = [
   { path: '/dashboard', label: '내 서재' },
@@ -60,8 +61,8 @@ export default function Sidebar({
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('currentUser');
+    localStorage.removeItem(STORAGE_KEYS.token);
+    localStorage.removeItem(STORAGE_KEYS.currentUser);
     onClose();
     router.push('/login');
   };
