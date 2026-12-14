@@ -1,5 +1,5 @@
-import { User } from '../entities/User';
-import { LoginParams, RegisterParams, SendCodeParams, VerifyCodeParams } from '../../../types/auth';
+import { User } from '@/core/domain/entities/User';
+import { LoginParams, RegisterParams, SendCodeParams, VerifyCodeParams } from '@/types/auth';
 
 export interface AuthRepository {
   login(params: LoginParams): Promise<User>;

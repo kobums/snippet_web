@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Sidebar from './Sidebar';
-import BookSearchModal from '../modal/BookSearchModal';
-import BookRecordModal from '../modal/BookRecordModal';
+import BookSearchModal from '@/components/modal/BookSearchModal';
+import BookRecordModal from '@/components/modal/BookRecordModal';
 import { useUIStore } from '@/stores/useUIStore';
 import { restoreThemeFromStorage, useThemeStore } from '@/stores/useThemeStore';
 

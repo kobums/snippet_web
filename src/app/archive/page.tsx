@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SnippetArchive } from "@/types/snippet";
-import { fetchArchive } from "@/lib/api";
+import { fetchArchive } from "@/lib/snippetApi";
 import Link from "next/link";
 import { SnippetArchiveSkeleton } from "@/components/ui/skeleton";
 

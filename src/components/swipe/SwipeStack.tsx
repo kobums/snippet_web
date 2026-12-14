@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
 import SwipeCard from "./SwipeCard";
 import { SnippetCard, SwipeDirection } from "@/types/snippet";
-import { fetchCards, skipSnippet } from "@/lib/api";
+import { fetchCards, skipSnippet } from "@/lib/snippetApi";
 import { useArchive } from "@/hooks/useArchive";
 import { SwipeCardSkeleton } from "@/components/ui/skeleton";
 

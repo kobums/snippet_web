@@ -1,7 +1,8 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import { addSuggestion, getMySuggestions, SuggestionDto } from '@/lib/suggestionApi';
+import { addSuggestion, getMySuggestions } from '@/lib/suggestionApi';
+import type { SuggestionDto } from '@/types/suggestion';
 import toast from 'react-hot-toast';
 
 interface Props {

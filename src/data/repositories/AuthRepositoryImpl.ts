@@ -1,7 +1,7 @@
-import { AuthRepository } from '../../core/domain/repositories/AuthRepository';
-import { AuthDataSource } from '../datasources/AuthDataSource';
-import { LoginParams, RegisterParams, SendCodeParams, VerifyCodeParams } from '../../types/auth';
-import { User } from '../../core/domain/entities/User';
+import { AuthRepository } from '@/core/domain/repositories/AuthRepository';
+import { AuthDataSource } from '@/data/datasources/AuthDataSource';
+import { LoginParams, RegisterParams, SendCodeParams, VerifyCodeParams } from '@/types/auth';
+import { User } from '@/core/domain/entities/User';
 import { clearSession, STORAGE_KEYS } from '@/lib/storage';
 
 export class AuthRepositoryImpl implements AuthRepository {

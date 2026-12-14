@@ -1,19 +1,10 @@
 import api from './api';
-
-export interface SuggestionDto {
-  id: number;
-  category: string;
-  title: string;
-  content: string;
-  status: string;
-  createDate: string;
-}
-
-export interface AddSuggestionRequest {
-  category: string;
-  title: string;
-  content: string;
-}
+import type {
+  AddSuggestionRequest,
+  AdminSuggestionDto,
+  AnswerSuggestionRequest,
+  SuggestionDto,
+} from '@/types/suggestion';
 
 export const addSuggestion = async (data: AddSuggestionRequest): Promise<SuggestionDto> => {
   const response = await api.post<SuggestionDto>('/suggestions', data);
@@ -26,25 +17,6 @@ export const getMySuggestions = async (): Promise<SuggestionDto[]> => {
 };
 
 // ---------- 관리자용 (관리자 이메일만 허용, 비관리자는 403) ----------
-
-export interface AdminSuggestionDto {
-  id: number;
-  userEmail: string;
-  userName: string;
-  pushAvailable: boolean;
-  category: string; // "FEATURE" | "BUG" | "IMPROVEMENT" | "OTHER"
-  title: string | null;
-  content: string;
-  status: string; // "PENDING" | "COMPLETED"
-  answer: string | null;
-  answerDate: string | null;
-  createDate: string;
-}
-
-export interface AnswerSuggestionRequest {
-  answer: string;
-  status?: string;
-}
 
 export const getAdminSuggestions = async (status?: string): Promise<AdminSuggestionDto[]> => {
   const response = await api.get<AdminSuggestionDto[]>('/admin/suggestions', {

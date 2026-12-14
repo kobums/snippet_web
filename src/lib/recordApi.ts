@@ -1,4 +1,4 @@
-import { RecordDto, RecordAddRequestDto } from '../types/record';
+import { RecordDto, RecordAddRequestDto } from '@/types/record';
 import api from './api';
 
 // Read all

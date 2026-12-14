@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { addArchive as addArchiveApi } from "@/lib/api";
+import { addArchive as addArchiveApi } from "@/lib/snippetApi";
 import { STORAGE_KEYS } from "@/lib/storage";
 
 const SEEN_KEY = STORAGE_KEYS.seenSnippetIds;

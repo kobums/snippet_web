@@ -1,6 +1,6 @@
-import { LoginParams, RegisterParams, SendCodeParams, VerifyCodeParams } from '../../types/auth';
-import { User } from '../../core/domain/entities/User';
-import api from '../../lib/api';
+import { LoginParams, RegisterParams, SendCodeParams, VerifyCodeParams } from '@/types/auth';
+import { User } from '@/core/domain/entities/User';
+import api from '@/lib/api';
 
 export class AuthDataSource {
   async register(params: RegisterParams): Promise<User> {

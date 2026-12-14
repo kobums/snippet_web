@@ -1,4 +1,4 @@
-import { BookSearchDto } from '../types/library';
+import { BookSearchDto } from '@/types/library';
 import api from './api';
 
 // Search (알라딘 API)

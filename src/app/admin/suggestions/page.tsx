@@ -4,11 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
-import {
-  AdminSuggestionDto,
-  answerSuggestion,
-  getAdminSuggestions,
-} from '@/lib/suggestionApi';
+import { answerSuggestion, getAdminSuggestions } from '@/lib/suggestionApi';
+import type { AdminSuggestionDto } from '@/types/suggestion';
 
 const CATEGORY_LABELS: Record<string, { label: string; color: string }> = {
   FEATURE:     { label: '기능 요청', color: 'text-blue-500 bg-blue-50 dark:bg-blue-900/20' },
