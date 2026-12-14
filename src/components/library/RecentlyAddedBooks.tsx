@@ -6,6 +6,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { useBookStore } from '@/stores/useBookStore';
 import PanelToolbar, { TabItem } from '@/components/ui/PanelToolbar';
 import { LibraryListSkeleton } from '@/components/ui/skeleton';
+import { STATUS_LABELS } from '@/lib/constants';
 
 type PeriodFilter = '1week' | '1month' | 'all';
 
@@ -13,14 +14,6 @@ interface RecentlyAddedBooksProps {
   books: UserBookDto[];
   loading: boolean;
 }
-
-const STATUS_LABELS: Record<string, { text: string; color: string }> = {
-  wish: { text: '갖고싶은', color: 'bg-accent/20 text-accent' },
-  waiting: { text: '대기중', color: 'bg-warning/20 text-warning' },
-  reading: { text: '읽는중', color: 'bg-info/20 text-info' },
-  completed: { text: '완독', color: 'bg-secondary/20 text-secondary' },
-  dropped: { text: '중단', color: 'bg-white/10 text-white/50' },
-};
 
 const periodTabs: TabItem<PeriodFilter>[] = [
   { key: '1week', label: '최근 1주' },

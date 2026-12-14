@@ -1,49 +1,26 @@
 "use client"
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { UserBookDto } from '@/types/library';
-import { getUserBooks, patchUserBook } from '@/lib/userBookApi';
+import { patchUserBook } from '@/lib/userBookApi';
 import { useUIStore } from '@/stores/useUIStore';
-import { useReloadOnBookModalClose } from '@/hooks/useReloadOnBookModalClose';
+import { useUserBookList } from '@/hooks/useUserBookList';
 import { handleApiError } from '@/lib/errorHandler';
 import { BookGridSkeleton } from '@/components/ui/skeleton';
 import { DatePicker } from '@/components/ui/DatePicker';
-import { formatDotDate } from '@/lib/util';
+import { BOOK_PAGE_STATUS_LABELS } from '@/lib/constants';
+import { filterBooksByQuery, formatDotDate } from '@/lib/util';
 import { extendedReturnDate, getReturnDueInfo, isOverdue } from '@/lib/returnDate';
 
-const STATUS_LABELS: Record<string, { text: string; color: string }> = {
-  waiting:   { text: '대기중', color: 'bg-warning/15 text-amber-700 dark:text-amber-400' },
-  reading:   { text: '읽는중', color: 'bg-info/15 text-info' },
-  completed: { text: '완독',   color: 'bg-secondary/15 text-secondary' },
-  dropped:   { text: '중단',   color: 'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-[#a0a0a0]' },
-  none:      { text: '미정',   color: 'bg-gray-100 text-gray-400 dark:bg-white/10 dark:text-[#666]' },
-};
-
+// 아이콘 선 끝·검색창 포커스 테두리가 다른 서재 페이지와 달라 BookGridPage로 묶지 않고 화면을 따로 둔다.
 export default function BorrowedBooksPage() {
-  const [books, setBooks] = useState<UserBookDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const { openBookRecord, openSearchModal } = useUIStore();
-
-  // 목록을 받아 온다. 로딩 표시는 부르는 쪽에서 켠다.
-  const fetchBooks = () =>
-    getUserBooks()
-      .then(allBooks => setBooks(allBooks.filter(b => b.type === 'borrow')))
-      .catch(e => handleApiError(e, '빌린 책을 불러오는데 실패했습니다.'))
-      .finally(() => setLoading(false));
-
-  // 다시 불러오기(기록 모달 닫힘·책 추가 뒤): 스켈레톤을 켜고 받아 온다.
-  const loadBooks = () => {
-    setLoading(true);
-    return fetchBooks();
-  };
-
-  // 첫 로딩: loading 초깃값이 true라 따로 켜지 않는다.
-  useEffect(() => { fetchBooks(); }, []);
-
-  // 기록 모달에서 바꾼 상태/진도를 목록에 반영
-  useReloadOnBookModalClose(loadBooks);
+  const { books, setBooks, loading, loadBooks } = useUserBookList(
+    allBooks => allBooks.filter(b => b.type === 'borrow'),
+    '빌린 책을 불러오는데 실패했습니다.',
+  );
 
   const handleReturn = async (e: React.MouseEvent, book: UserBookDto) => {
     e.stopPropagation();
@@ -67,11 +44,7 @@ export default function BorrowedBooksPage() {
 
   const overdueCount = books.filter(b => isOverdue(b.returnDate)).length;
 
-  const filteredBooks = books.filter(b => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
-  });
+  const filteredBooks = filterBooksByQuery(books, searchQuery);
 
   return (
     <div className="flex-1 px-4 sm:px-6 md:px-8 py-4 sm:py-6">
@@ -126,7 +99,7 @@ export default function BorrowedBooksPage() {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
           {filteredBooks.map(book => {
-            const statusInfo = STATUS_LABELS[book.status] || STATUS_LABELS.none;
+            const statusInfo = BOOK_PAGE_STATUS_LABELS[book.status] || BOOK_PAGE_STATUS_LABELS.none;
             const progressPercent = book.totalPage > 0 ? Math.round((book.readPage / book.totalPage) * 100) : 0;
             const dday = getReturnDueInfo(book.returnDate);
             return (
