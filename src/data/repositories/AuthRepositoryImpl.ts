@@ -2,13 +2,14 @@ import { AuthRepository } from '@/core/domain/repositories/AuthRepository';
 import { AuthDataSource } from '@/data/datasources/AuthDataSource';
 import { LoginParams, RegisterParams, SendCodeParams } from '@/types/auth';
 import { User } from '@/core/domain/entities/User';
-import { clearSession, STORAGE_KEYS } from '@/lib/storage';
+import { clearSession, SessionChangedError, STORAGE_KEYS } from '@/lib/storage';
 
 export class AuthRepositoryImpl implements AuthRepository {
   constructor(private authDataSource: AuthDataSource) {}
 
   async login(params: LoginParams): Promise<User> {
     const user = await this.authDataSource.login(params);
+    this.pendingMe = null;
     if (user.token) {
       this.saveToken(user.token);
       this.saveCurrentUser(user);
@@ -19,6 +20,7 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   async register(params: RegisterParams): Promise<User> {
     const user = await this.authDataSource.register(params);
+    this.pendingMe = null;
     if (user.token) {
       this.saveToken(user.token);
       this.saveCurrentUser(user);
@@ -32,6 +34,7 @@ export class AuthRepositoryImpl implements AuthRepository {
   }
 
   logout(): void {
+    this.pendingMe = null;
     if (typeof window !== 'undefined') {
       clearSession();
     }
@@ -43,17 +46,23 @@ export class AuthRepositoryImpl implements AuthRepository {
   getMe(): Promise<User> {
     if (!this.pendingMe) {
       const refreshTokenAtStart = this.storedRefreshToken();
-      this.pendingMe = this.authDataSource.getMe()
+      const request: Promise<User> = this.authDataSource.getMe()
         .then(user => {
-          // 응답을 기다리는 사이 로그아웃·다른 계정 로그인이 있었으면 이전 사용자 정보를 다시 쓰지 않는다.
-          if (this.isSameSession(refreshTokenAtStart)) {
-            this.saveCurrentUser(user);
+          // 응답을 기다리는 사이 로그아웃·다른 계정 로그인이 있었으면 이전 사용자 정보를
+          // 저장하지도 돌려주지도 않는다(새 계정 화면에 이전 계정 정보가 보이지 않게).
+          if (!this.isSameSession(refreshTokenAtStart)) {
+            throw new SessionChangedError();
           }
+          this.saveCurrentUser(user);
           return user;
         })
         .finally(() => {
-          this.pendingMe = null;
+          // 로그인·로그아웃이 이미 새 요청으로 바꿔 놓았으면 그것은 건드리지 않는다.
+          if (this.pendingMe === request) {
+            this.pendingMe = null;
+          }
         });
+      this.pendingMe = request;
     }
     return this.pendingMe;
   }
