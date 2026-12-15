@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useRef } from 'react';
-import { STORAGE_KEYS } from '@/lib/storage';
+import { authRepository } from '@/core/di/authInstances';
 
 const NAV_ITEMS = [
   { path: '/dashboard', label: '내 서재' },
@@ -60,9 +60,9 @@ export default function Sidebar({
     router.push(path);
   };
 
+  // refresh 토큰까지 지운다. 남기면 로그아웃 뒤 401 → 토큰 갱신으로 이전 계정 세션이 되살아난다.
   const handleLogout = () => {
-    localStorage.removeItem(STORAGE_KEYS.token);
-    localStorage.removeItem(STORAGE_KEYS.currentUser);
+    authRepository.logout();
     onClose();
     router.push('/login');
   };
