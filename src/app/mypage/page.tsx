@@ -4,8 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { User } from '@/core/domain/entities/User';
 import { authRepository, deleteAccountUseCase } from '@/core/di/authInstances';
-import { useLogout } from '@/hooks/useLogout';
-import { resetAccountStores } from '@/stores/resetAccountStores';
+import { endSession, useLogout } from '@/hooks/useLogout';
 import toast from 'react-hot-toast';
 import SuggestionModal from '@/components/modal/SuggestionModal';
 import { getStreak } from '@/lib/readingSessionApi';
@@ -39,7 +38,8 @@ export default function MyPage() {
     setDeleting(true);
     try {
       await deleteAccountUseCase.execute();
-      resetAccountStores();
+      // 서버 계정은 지워졌다. 세션과 계정 메모리 상태를 로그아웃과 같은 경로로 비운다.
+      endSession();
       toast.success('계정이 삭제되었습니다.');
       router.push('/login');
     } catch {

@@ -32,7 +32,8 @@ interface BookStore {
   loadDashboard: (year?: number, month?: number) => Promise<void>;
   loadProgress: (year?: number, month?: number) => Promise<void>;
   setSelectedMonth: (year: number, month: number) => void;
-  // 아래 갱신 함수들은 실패를 직접 알린 뒤 false를 돌려준다. 화면이 입력값을 되돌릴 때 쓴다.
+  // 아래 갱신 함수들은 반영하지 못하면 false를 돌려준다. 화면이 입력값을 되돌릴 때 쓴다.
+  // 실패는 직접 알리고, 기다리는 사이 계정이 바뀌었으면(로그아웃 등) 알리지 않고 조용히 false 를 돌려준다.
   updateStatus: (id: number, status: UserBookDto['status'], e?: React.MouseEvent, rating?: number | null) => Promise<boolean>;
   updateProgress: (id: number, page: number, e?: React.MouseEvent) => Promise<boolean>;
   updateType: (id: number, type: UserBookDto['type'], e?: React.MouseEvent) => Promise<boolean>;
@@ -65,9 +66,17 @@ const createInitialAccountBookState = (): AccountBookState => ({
   loading: true,
 });
 
-// reset() 때마다 올라간다. 요청 전에 읽어 두고 응답 뒤 비교해, 그사이 계정이 바뀌었으면 응답을 버린다.
-let accountEpoch = 0;
-export const getAccountEpoch = () => accountEpoch;
+// reset() 때마다 올라가는 계정 세대 값.
+let accountGeneration = 0;
+
+/**
+ * 지금 계정 세대를 기억해 두고, 나중에 그대로인지 확인하는 함수를 돌려준다.
+ * 비동기 요청 전에 부르고 응답 뒤에 확인해, 그사이 계정이 바뀌었으면(로그아웃·다른 계정 로그인) 결과를 버린다.
+ */
+export const captureAccount = (): (() => boolean) => {
+  const generation = accountGeneration;
+  return () => generation === accountGeneration;
+};
 
 export const useBookStore = create<BookStore>((set, get) => ({
   ...createInitialAccountBookState(),
@@ -76,7 +85,7 @@ export const useBookStore = create<BookStore>((set, get) => ({
   statusVersion: 0,
 
   reset: () => {
-    accountEpoch++;
+    accountGeneration++;
     set(createInitialAccountBookState());
   },
 
@@ -84,20 +93,20 @@ export const useBookStore = create<BookStore>((set, get) => ({
     const now = new Date();
     const y = year ?? now.getFullYear();
     const m = month ?? now.getMonth() + 1;
-    const epoch = accountEpoch;
+    const isCurrent = captureAccount();
     set({ loading: true, selectedYear: y, selectedMonth: m });
     try {
       const [books, progressBooks] = await Promise.all([
         getMonthlyUserBooks(y, m),
         getProgressBooks(y, m),
       ]);
-      if (epoch !== accountEpoch) return;
+      if (!isCurrent()) return;
       set({ books, progressBooks });
     } catch (e) {
-      if (epoch !== accountEpoch) return;
+      if (!isCurrent()) return;
       handleApiError(e, '대시보드 데이터를 불러오는데 실패했습니다.');
     } finally {
-      if (epoch === accountEpoch) set({ loading: false });
+      if (isCurrent()) set({ loading: false });
     }
   },
 
@@ -105,13 +114,13 @@ export const useBookStore = create<BookStore>((set, get) => ({
     const { selectedYear, selectedMonth } = get();
     const y = year ?? selectedYear;
     const m = month ?? selectedMonth;
-    const epoch = accountEpoch;
+    const isCurrent = captureAccount();
     try {
       const progressBooks = await getProgressBooks(y, m);
-      if (epoch !== accountEpoch) return;
+      if (!isCurrent()) return;
       set({ progressBooks });
     } catch (e) {
-      if (epoch !== accountEpoch) return;
+      if (!isCurrent()) return;
       handleApiError(e, '진행 중인 책 목록을 불러오는데 실패했습니다.');
     }
   },
@@ -129,14 +138,14 @@ export const useBookStore = create<BookStore>((set, get) => ({
       reading: '읽기를 시작했습니다!',
       waiting: '대기 목록에 추가했습니다.',
     };
-    const epoch = accountEpoch;
+    const isCurrent = captureAccount();
     try {
       if (status === 'completed' || status === 'dropped') {
         const todayStr = new Date().toISOString();
         const body: Partial<UserBookDto> = { status };
         if (rating != null) body.rating = rating;
         await patchUserBook(id, body);
-        if (epoch !== accountEpoch) return false;
+        if (!isCurrent()) return false;
         get().applyBookPatch(id, b => ({
           status,
           endDate: b.status === status && b.endDate ? b.endDate : todayStr,
@@ -145,7 +154,7 @@ export const useBookStore = create<BookStore>((set, get) => ({
         }));
       } else {
         await patchUserBook(id, { status });
-        if (epoch !== accountEpoch) return false;
+        if (!isCurrent()) return false;
         const updates: Partial<UserBookDto> = { status };
         if (status === 'reading') {
           // 독서 시작 시 startDate만 설정 (endDate는 완독/중단 시에만 의미가 있으므로 건드리지 않음)
@@ -158,7 +167,7 @@ export const useBookStore = create<BookStore>((set, get) => ({
       toast.success(statusMessages[status] ?? '업데이트되었습니다.');
       return true;
     } catch (e) {
-      if (epoch !== accountEpoch) return false;
+      if (!isCurrent()) return false;
       handleApiError(e, '상태 변경에 실패했습니다.', 'alert');
       return false;
     }
@@ -166,15 +175,15 @@ export const useBookStore = create<BookStore>((set, get) => ({
 
   updateProgress: async (id, page, e?) => {
     e?.stopPropagation();
-    const epoch = accountEpoch;
+    const isCurrent = captureAccount();
     try {
       await patchUserBook(id, { readPage: page });
-      if (epoch !== accountEpoch) return false;
+      if (!isCurrent()) return false;
       get().applyBookPatch(id, { readPage: page });
       toast.success(`${page}p까지 읽은 것으로 저장했습니다.`);
       return true;
     } catch (e) {
-      if (epoch !== accountEpoch) return false;
+      if (!isCurrent()) return false;
       handleApiError(e, '진도 업데이트에 실패했습니다.', 'alert');
       return false;
     }
@@ -188,48 +197,48 @@ export const useBookStore = create<BookStore>((set, get) => ({
       borrow: '대출 중으로 변경했습니다.',
       return: '반납 처리했습니다.',
     };
-    const epoch = accountEpoch;
+    const isCurrent = captureAccount();
     try {
       await patchUserBook(id, { type });
-      if (epoch !== accountEpoch) return false;
+      if (!isCurrent()) return false;
       // 백엔드와 동일하게 wish 전환 시 status는 none 으로 강제
       get().applyBookPatch(id, type === 'wish' ? { type, status: 'none' } : { type });
       toast.success(typeMessages[type] ?? '분류를 변경했습니다.');
       return true;
     } catch (e) {
-      if (epoch !== accountEpoch) return false;
+      if (!isCurrent()) return false;
       handleApiError(e, '분류 변경에 실패했습니다.', 'alert');
       return false;
     }
   },
 
   updateStartDate: async (id, date) => {
-    const epoch = accountEpoch;
+    const isCurrent = captureAccount();
     try {
       await patchUserBook(id, { startDate: date });
-      if (epoch !== accountEpoch) return false;
+      if (!isCurrent()) return false;
       get().applyBookPatch(id, { startDate: date });
       toast.success('시작일을 변경했습니다.');
       return true;
     } catch (e) {
-      if (epoch !== accountEpoch) return false;
+      if (!isCurrent()) return false;
       handleApiError(e, '시작일 변경에 실패했습니다.', 'alert');
       return false;
     }
   },
 
   updateEndDate: async (id, date) => {
-    const epoch = accountEpoch;
+    const isCurrent = captureAccount();
     try {
       await patchUserBook(id, { endDate: date });
-      if (epoch !== accountEpoch) return false;
+      if (!isCurrent()) return false;
       get().applyBookPatch(id, { endDate: date });
       // 완독일이 바뀌면 연도별 완독 권수도 달라진다
       set(s => ({ statusVersion: s.statusVersion + 1 }));
       toast.success('종료일을 변경했습니다.');
       return true;
     } catch (e) {
-      if (epoch !== accountEpoch) return false;
+      if (!isCurrent()) return false;
       handleApiError(e, '종료일 변경에 실패했습니다.', 'alert');
       return false;
     }
@@ -253,14 +262,14 @@ export const useBookStore = create<BookStore>((set, get) => ({
   },
 
   refreshBooks: async () => {
-    const epoch = accountEpoch;
+    const isCurrent = captureAccount();
     try {
       const { selectedYear, selectedMonth } = get();
       const books = await getMonthlyUserBooks(selectedYear, selectedMonth);
-      if (epoch !== accountEpoch) return;
+      if (!isCurrent()) return;
       set({ books });
     } catch (e) {
-      if (epoch !== accountEpoch) return;
+      if (!isCurrent()) return;
       handleApiError(e, '책 목록을 불러오는데 실패했습니다.');
     }
   },

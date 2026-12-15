@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { authRepository } from '@/core/di/authInstances';
-import { endSession } from '@/lib/session';
+import { endSession } from '@/hooks/useLogout';
 import { SessionChangedError, STORAGE_KEYS } from '@/lib/storage';
 
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
