@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { User } from '@/core/domain/entities/User';
 import { authRepository, deleteAccountUseCase } from '@/core/di/authInstances';
 import { useLogout } from '@/hooks/useLogout';
-import { resetUserStores } from '@/stores/resetUserStores';
+import { resetAccountStores } from '@/stores/resetAccountStores';
 import toast from 'react-hot-toast';
 import SuggestionModal from '@/components/modal/SuggestionModal';
 import { getStreak } from '@/lib/readingSessionApi';
@@ -39,7 +39,7 @@ export default function MyPage() {
     setDeleting(true);
     try {
       await deleteAccountUseCase.execute();
-      resetUserStores();
+      resetAccountStores();
       toast.success('계정이 삭제되었습니다.');
       router.push('/login');
     } catch {

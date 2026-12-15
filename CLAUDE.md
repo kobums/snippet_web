@@ -36,8 +36,9 @@ src/
 │   ├── common/             # SwipeableTabs
 │   └── ui/                 # 공통 UI (icons, EmptyState, skeleton/ 등)
 ├── stores/
-│   ├── useBookStore.ts     # 도서 상태 (Optimistic UI, 임시 ID)
-│   └── useUIStore.ts       # UI 상태 (모달 제어)
+│   ├── useBookStore.ts     # 도서 상태 (Optimistic UI, 임시 ID, 계정 세대 값으로 늦은 응답 버림)
+│   ├── useUIStore.ts       # UI 상태 (모달 제어)
+│   └── resetAccountStores.ts # 계정이 바뀔 때(로그아웃·계정 삭제·새 로그인) 계정 메모리 상태 비우기
 ├── types/
 │   ├── snippet.ts          # SnippetCard, SnippetArchive
 │   ├── library.ts          # UserBookDto, BookSearchDto
@@ -53,12 +54,14 @@ src/
 │   ├── recordApi.ts        # /records/* API
 │   ├── statsApi.ts         # /userbooks/stats/* API
 │   ├── storage.ts          # localStorage 키(STORAGE_KEYS), clearSession
+│   ├── session.ts          # endSession: 세션 삭제 + 계정 메모리 상태 비우기
 │   ├── returnDate.ts       # 빌린 책 반납 기한(D-day, 연체, 연기)
 │   ├── constants.ts        # STATUS_LABELS, BOOK_PAGE_STATUS_LABELS
 │   └── util.ts             # formatDate, toLocalISO, formatDuration, filterBooksByQuery 등
 ├── hooks/
 │   ├── useArchive.ts       # localStorage 기반 아카이브
 │   ├── useUserBookList.ts  # 서재 하위 페이지 목록 불러오기
+│   ├── useLogout.ts        # 로그아웃(endSession + /login 이동)
 │   └── useMediaQuery.ts    # 반응형 breakpoint
 ├── core/                   # Clean Architecture (Auth)
 │   ├── domain/             # User 엔티티, AuthRepository 인터페이스

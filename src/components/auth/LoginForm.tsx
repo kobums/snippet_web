@@ -5,6 +5,7 @@ import { loginUseCase } from '@/core/di/authInstances';
 import { getApiErrorMessage } from '@/lib/errorHandler';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { resetAccountStores } from '@/stores/resetAccountStores';
 
 export const LoginForm: React.FC = () => {
   const router = useRouter();
@@ -19,6 +20,8 @@ export const LoginForm: React.FC = () => {
     setIsLoading(true);
     try {
       await loginUseCase.execute({ email, password });
+      // 이전 세션이 어떻게 끝났든(다른 탭 로그아웃, 공개 화면의 401 등) 새 계정은 빈 상태로 시작한다.
+      resetAccountStores();
       router.push('/dashboard');
     } catch (err: unknown) {
       setError(getApiErrorMessage(err) || '로그인에 실패했습니다.');
