@@ -62,7 +62,9 @@ export function crossTabSessionChange(
     || key === STORAGE_KEYS.currentUser;
   if (!watched) return null;
   // 로그아웃(clearSession)은 키 세 개를 지워 이벤트가 세 번 온다. access 토큰을 지울 때(또는 clear()) 한 번만 처리한다.
-  if (!hasAccessToken) return key === STORAGE_KEYS.token || key === null ? 'loggedOut' : null;
+  if (!hasAccessToken) {
+    return (key === STORAGE_KEYS.token && newValue === null) || key === null ? 'loggedOut' : null;
+  }
   if (key === STORAGE_KEYS.currentUser && userIdOf(oldValue) !== userIdOf(newValue)) return 'switched';
   return null;
 }
