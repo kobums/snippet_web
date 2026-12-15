@@ -47,15 +47,24 @@ interface BookStore {
   addBookLocally: (book: Omit<UserBookDto, 'id'>) => number;
   removeBookLocally: (id: number) => void;
   updateBookId: (tempId: number, realId: number) => void;
+
+  /** 로그아웃·계정 삭제 때 처음 상태로 되돌린다. 다음 계정 화면에 이전 계정 서재가 보이지 않게 한다. */
+  reset: () => void;
 }
 
-export const useBookStore = create<BookStore>((set, get) => ({
-  books: [],
-  progressBooks: [],
+const initialBookState = () => ({
+  books: [] as UserBookDto[],
+  progressBooks: [] as UserBookDto[],
   loading: true,
   selectedYear: new Date().getFullYear(),
   selectedMonth: new Date().getMonth() + 1,
   statusVersion: 0,
+});
+
+export const useBookStore = create<BookStore>((set, get) => ({
+  ...initialBookState(),
+
+  reset: () => set(initialBookState()),
 
   loadDashboard: async (year?: number, month?: number) => {
     const now = new Date();

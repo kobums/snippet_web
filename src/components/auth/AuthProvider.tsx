@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { authRepository } from '@/core/di/authInstances';
+import { resetUserStores } from '@/stores/resetUserStores';
 import { SessionChangedError, STORAGE_KEYS } from '@/lib/storage';
 
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -46,6 +47,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         // 여기서 세션을 지우면 새로 로그인한 세션까지 날아간다.
         if (error instanceof SessionChangedError) return;
         authRepository.logout();
+        resetUserStores();
         if (!isPublicPath) {
           router.replace('/login');
         } else {

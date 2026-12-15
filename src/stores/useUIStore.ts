@@ -19,9 +19,14 @@ interface UIStore {
   searchModalConfig: SearchModalConfig;
   openSearchModal: (config?: SearchModalConfig) => void;
   closeSearchModal: () => void;
+
+  /** 로그아웃·계정 삭제 때 열린 모달과 선택한 책을 비운다. */
+  reset: () => void;
 }
 
 export const useUIStore = create<UIStore>((set) => ({
+  reset: () => set({ selectedBook: null, isSearchModalOpen: false, searchModalConfig: {} }),
+
   selectedBook: null,
   openBookRecord: (book) => set({ selectedBook: book }),
   closeBookRecord: () => set({ selectedBook: null }),
