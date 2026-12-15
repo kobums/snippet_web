@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
+import { SessionChangedError } from '@/lib/storage';
 
 type ErrorSeverity = 'silent' | 'alert';
 
@@ -13,6 +14,8 @@ export function getApiErrorMessage(e: unknown): string | undefined {
 }
 
 export function handleApiError(e: unknown, message: string, severity: ErrorSeverity = 'silent') {
+  // 기다리는 사이 로그아웃·계정 전환이 있었다. 이전 세션의 요청이라 실패를 알릴 필요가 없다.
+  if (e instanceof SessionChangedError) return;
   console.error(message, e);
   if (severity === 'alert') {
     toast.error(message);

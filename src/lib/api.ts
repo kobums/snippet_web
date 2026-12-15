@@ -38,25 +38,27 @@ api.interceptors.request.use(
 );
 
 // 동시에 여러 요청이 401을 받아도 같은 refresh 토큰으로는 갱신을 한 번만 수행한다(single-flight).
-// 진행 중인 갱신이 있으면 그 결과(새 access token)를 공유해서 기다린다. 지금 백엔드는
-// refresh token을 회전하지 않고 만료만 연장하지만, 회전하게 바뀌어도 요청마다 옛 토큰으로
-// 따로 갱신하다 세션이 풀리는 일이 없다. 다른 세션의 갱신 결과는 함께 쓰지 않는다.
-let refreshing: { refreshToken: string; promise: Promise<string> } | null = null;
+// 진행 중인 갱신이 있으면 그 결과(새 access token)를 공유해서 기다린다. 다른 세션의 갱신 결과는 함께 쓰지 않는다.
+// 지금 백엔드는 refresh token을 회전하지 않고 만료만 연장한다. 회전하게 바뀌면 이 탭에서 회전한 토큰은
+// 같은 세션으로 따라가지만(rotatedRefreshTokens), 다른 탭이 회전한 토큰과 AuthRepositoryImpl.isSameSession 은
+// 토큰 원문을 비교하므로 다른 세션으로 본다(그때 함께 손봐야 한다).
+let inFlightRefresh: { refreshToken: string; promise: Promise<string> } | null = null;
 
 // 이 탭에서 갱신하며 refresh 토큰이 바뀌었으면(회전) 옛 토큰 → 새 토큰. 같은 세션으로 본다.
 const rotatedRefreshTokens = new Map<string, string>();
+const MAX_ROTATION_HOPS = 100;
 
 /** 이 탭에서 회전한 만큼 따라간 최신 refresh 토큰 */
 function latestRefreshToken(token: string): string {
   let latest = token;
-  for (let i = 0; i < 100 && rotatedRefreshTokens.has(latest); i++) {
+  for (let i = 0; i < MAX_ROTATION_HOPS && rotatedRefreshTokens.has(latest); i++) {
     latest = rotatedRefreshTokens.get(latest)!;
   }
   return latest;
 }
 
 function refreshAccessToken(refreshToken: string): Promise<string> {
-  if (refreshing?.refreshToken === refreshToken) return refreshing.promise;
+  if (inFlightRefresh?.refreshToken === refreshToken) return inFlightRefresh.promise;
 
   const promise = (async () => {
     const refreshClient = axios.create({ baseURL: api.defaults.baseURL });
@@ -73,14 +75,14 @@ function refreshAccessToken(refreshToken: string): Promise<string> {
     return data.token as string;
   })();
   const entry = { refreshToken, promise };
-  refreshing = entry;
+  inFlightRefresh = entry;
 
   // 성공/실패와 무관하게 다음 갱신을 위해 캐시를 비운다(그 사이 다른 세션의 갱신이 들어섰으면 그것은 두고).
   // finally() 는 실패를 그대로 넘긴 새 promise 를 만들어 처리되지 않은 rejection 이 되므로 then 두 갈래로 받는다.
-  const clearRefreshing = () => {
-    if (refreshing === entry) refreshing = null;
+  const clearInFlight = () => {
+    if (inFlightRefresh === entry) inFlightRefresh = null;
   };
-  promise.then(clearRefreshing, clearRefreshing);
+  promise.then(clearInFlight, clearInFlight);
 
   return promise;
 }

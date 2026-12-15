@@ -10,7 +10,7 @@ import { resetAccountStores } from '@/stores/resetAccountStores';
 const PUBLIC_PATHS = ['/', '/login', '/register', '/verify', '/snippet', '/privacy'];
 const AUTH_ONLY_PATHS = ['/login', '/register', '/verify'];
 
-function isPublic(pathname: string): boolean {
+function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'));
 }
 
@@ -33,7 +33,10 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         // 로그아웃: 이 탭의 계정 상태를 비우고 로그인이 필요한 화면이면 로그인 화면으로.
         // 세션은 다른 탭이 이미 지웠으므로 여기서 지우지 않는다(그 사이 다시 로그인했을 수 있다).
         resetAccountStores();
-        if (!isPublic(window.location.pathname)) {
+        if (isPublicPath(window.location.pathname)) {
+          // 공개 화면을 처음 여는 중(사용자 확인 대기)이었다면 그대로 그린다.
+          setShouldRender(true);
+        } else {
           router.replace('/login');
         }
         return;
@@ -51,13 +54,13 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   }, [router]);
 
   useEffect(() => {
-    const isPublicPath = isPublic(pathname);
+    const onPublicPath = isPublicPath(pathname);
     const isAuthOnlyPath = AUTH_ONLY_PATHS.includes(pathname);
 
     const token = localStorage.getItem(STORAGE_KEYS.token);
 
     if (!token) {
-      if (!isPublicPath) {
+      if (!onPublicPath) {
         router.replace('/login');
       } else {
         // 토큰은 localStorage에만 있어 마운트 뒤에야 읽을 수 있고, shouldRender는 한 번 켜지면
@@ -82,11 +85,15 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         }
       })
       .catch((error) => {
-        // 확인하는 사이 로그아웃·다른 계정 로그인이 있었다. 그 흐름의 화면 이동이 다시 확인하므로
-        // 여기서 세션을 지우면 새로 로그인한 세션까지 날아간다.
-        if (error instanceof SessionChangedError) return;
+        // 확인하는 사이 로그아웃·다른 계정 로그인이 있었다. 여기서 세션을 지우면 새로 로그인한 세션까지 날아간다.
+        // 로그인이 필요한 화면은 그 흐름(같은 탭의 화면 이동, 다른 탭 따라가기)이 다시 정한다.
+        // 공개 화면은 그 흐름이 이동하지 않을 수 있으므로 그대로 그린다(빈 화면에 갇히지 않게).
+        if (error instanceof SessionChangedError) {
+          if (onPublicPath) setShouldRender(true);
+          return;
+        }
         endSession();
-        if (!isPublicPath) {
+        if (!onPublicPath) {
           router.replace('/login');
         } else {
           setShouldRender(true);

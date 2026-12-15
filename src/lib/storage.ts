@@ -44,7 +44,7 @@ function userIdOf(userJson: string | null): unknown {
 
 /**
  * 다른 탭이 localStorage 를 바꿨을 때(storage 이벤트) 이 탭의 세션이 어떻게 됐는지 본다.
- * - 'loggedOut': 다른 탭에서 로그아웃했다(access 토큰이 없다).
+ * - 'loggedOut': 다른 탭에서 로그아웃했다(access 토큰이 지워졌다).
  * - 'switched': 다른 계정으로(또는 로그아웃 상태에서) 로그인했다. 사용자 id 로 판단하므로
  *   같은 계정의 토큰 갱신·정보 갱신은 해당하지 않는다.
  * - null: 세션과 상관없는 변경.
@@ -61,7 +61,8 @@ export function crossTabSessionChange(
     || key === STORAGE_KEYS.refreshToken
     || key === STORAGE_KEYS.currentUser;
   if (!watched) return null;
-  if (!hasAccessToken) return 'loggedOut';
+  // 로그아웃(clearSession)은 키 세 개를 지워 이벤트가 세 번 온다. access 토큰을 지울 때(또는 clear()) 한 번만 처리한다.
+  if (!hasAccessToken) return key === STORAGE_KEYS.token || key === null ? 'loggedOut' : null;
   if (key === STORAGE_KEYS.currentUser && userIdOf(oldValue) !== userIdOf(newValue)) return 'switched';
   return null;
 }
