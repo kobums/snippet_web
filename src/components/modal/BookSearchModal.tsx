@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { searchBooks } from '@/lib/bookApi';
 import { addUserBook } from '@/lib/userBookApi';
 import { BookSearchDto } from '@/types/library';
-import { useBookStore } from '@/stores/useBookStore';
+import { captureAccount, useBookStore } from '@/stores/useBookStore';
 import { SearchResultSkeleton } from '@/components/ui/skeleton';
 
 interface BookSearchModalProps {
@@ -155,6 +155,8 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
     status: 'none' | 'waiting' | 'reading' | 'completed' | 'dropped' = 'waiting'
   ) => {
     const { addBookLocally, removeBookLocally, updateBookId } = useBookStore.getState();
+    // 저장을 기다리는 사이 로그아웃·다른 계정 로그인이 있으면 이전 화면의 콜백과 토스트는 건너뛴다.
+    const isCurrent = captureAccount();
 
     // 1️⃣ 즉시 UI에 추가 (임시 ID)
     const newBook = {
@@ -186,6 +188,8 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
         createDate: now,
       });
 
+      if (!isCurrent()) return;
+
       // 4️⃣ 성공: 임시 ID → 실제 ID 교체
       updateBookId(tempId, realId);
 
@@ -196,6 +200,7 @@ export default function BookSearchModal({ isOpen, onClose, onSuccess, allowedAct
       toast.success(`"${book.title}" 책이 추가되었습니다`);
 
     } catch (e) {
+      if (!isCurrent()) return;
       // 6️⃣ 실패: 롤백 + 에러 토스트
       removeBookLocally(tempId);
       toast.error('책 추가에 실패했습니다. 다시 시도해주세요.');

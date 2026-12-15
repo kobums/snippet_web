@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { authRepository } from '@/core/di/authInstances';
+import { endSession } from '@/hooks/useLogout';
 import { SessionChangedError, STORAGE_KEYS } from '@/lib/storage';
 
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -45,7 +46,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         // 확인하는 사이 로그아웃·다른 계정 로그인이 있었다. 그 흐름의 화면 이동이 다시 확인하므로
         // 여기서 세션을 지우면 새로 로그인한 세션까지 날아간다.
         if (error instanceof SessionChangedError) return;
-        authRepository.logout();
+        endSession();
         if (!isPublicPath) {
           router.replace('/login');
         } else {

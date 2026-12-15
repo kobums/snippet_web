@@ -5,6 +5,7 @@ import { registerUseCase, sendVerificationCodeUseCase } from '@/core/di/authInst
 import { getApiErrorMessage } from '@/lib/errorHandler';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { resetAccountStores } from '@/stores/resetAccountStores';
 
 const fieldStyle = {
   background: 'rgba(255, 255, 255, 0.3)',
@@ -119,6 +120,8 @@ export const RegisterForm: React.FC = () => {
     setIsLoading(true);
     try {
       await registerUseCase.execute({ email, password, name, code: fullCode });
+      // 이전 세션이 어떻게 끝났든(다른 탭 로그아웃, 공개 화면의 401 등) 새 계정은 빈 상태로 시작한다.
+      resetAccountStores();
       router.push('/dashboard');
     } catch (err: unknown) {
       setError(getApiErrorMessage(err) || '회원가입에 실패했습니다.');
