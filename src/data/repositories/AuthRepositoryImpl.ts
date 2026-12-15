@@ -42,9 +42,13 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   getMe(): Promise<User> {
     if (!this.pendingMe) {
+      const refreshTokenAtStart = this.storedRefreshToken();
       this.pendingMe = this.authDataSource.getMe()
         .then(user => {
-          this.saveCurrentUser(user);
+          // 응답을 기다리는 사이 로그아웃·다른 계정 로그인이 있었으면 이전 사용자 정보를 다시 쓰지 않는다.
+          if (this.isSameSession(refreshTokenAtStart)) {
+            this.saveCurrentUser(user);
+          }
           return user;
         })
         .finally(() => {
@@ -65,6 +69,17 @@ export class AuthRepositoryImpl implements AuthRepository {
       return userStr ? JSON.parse(userStr) : null;
     }
     return null;
+  }
+
+  private storedRefreshToken(): string | null {
+    return typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEYS.refreshToken) : null;
+  }
+
+  /** 아직 로그인돼 있고, refresh 토큰이 그대로면 같은 세션이다(서버는 refresh 토큰을 회전하지 않는다). */
+  private isSameSession(refreshTokenAtStart: string | null): boolean {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(STORAGE_KEYS.token) !== null
+      && this.storedRefreshToken() === refreshTokenAtStart;
   }
 
   private saveToken(token: string): void {

@@ -19,10 +19,17 @@ api.interceptors.request.use(
 );
 
 // 동시에 여러 요청이 401을 받아도 토큰 갱신은 한 번만 수행한다(single-flight).
-// 백엔드가 refresh token을 회전시키므로, 각 요청이 옛 토큰으로 개별 갱신하면
-// 첫 갱신 이후의 나머지가 모두 실패해 세션이 강제로 풀린다. 진행 중인 갱신이
-// 있으면 그 결과(새 access token)를 공유해서 기다린다.
+// 진행 중인 갱신이 있으면 그 결과(새 access token)를 공유해서 기다린다. 지금 백엔드는
+// refresh token을 회전하지 않고 만료만 연장하지만, 회전하게 바뀌어도 요청마다 옛 토큰으로
+// 따로 갱신하다 세션이 풀리는 일이 없다.
 let refreshPromise: Promise<string> | null = null;
+
+/** 갱신을 기다리는 사이 로그아웃·다른 계정 로그인으로 세션이 바뀌었다. 저장도 로그아웃 처리도 하지 않는다. */
+class SessionChangedError extends Error {
+  constructor() {
+    super("session changed during token refresh");
+  }
+}
 
 function refreshAccessToken(): Promise<string> {
   if (refreshPromise) return refreshPromise;
@@ -34,15 +41,21 @@ function refreshAccessToken(): Promise<string> {
     }
     const refreshClient = axios.create({ baseURL: api.defaults.baseURL });
     const { data } = await refreshClient.post("/auth/refresh", { refreshToken });
+    // 기다리는 사이 로그아웃했다면 이전 계정 토큰을 다시 쓰면 세션이 되살아난다.
+    if (localStorage.getItem(STORAGE_KEYS.refreshToken) !== refreshToken) {
+      throw new SessionChangedError();
+    }
     localStorage.setItem(STORAGE_KEYS.token, data.token);
     localStorage.setItem(STORAGE_KEYS.refreshToken, data.refreshToken);
     return data.token as string;
   })();
 
   // 성공/실패와 무관하게 다음 갱신을 위해 캐시를 비운다.
-  refreshPromise.finally(() => {
+  // finally() 는 실패를 그대로 넘긴 새 promise 를 만들어 처리되지 않은 rejection 이 되므로 then 두 갈래로 받는다.
+  const clearRefreshPromise = () => {
     refreshPromise = null;
-  });
+  };
+  refreshPromise.then(clearRefreshPromise, clearRefreshPromise);
 
   return refreshPromise;
 }
@@ -89,7 +102,7 @@ api.interceptors.response.use(
       const refreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken);
 
       if (!refreshToken) {
-        localStorage.removeItem(STORAGE_KEYS.token);
+        clearSession();
         redirectToLogin(requestUrl);
         return Promise.reject(error);
       }
@@ -101,7 +114,11 @@ api.interceptors.response.use(
         originalRequest.headers = originalRequest.headers || {};
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return api.request(originalRequest);
-      } catch {
+      } catch (refreshError) {
+        // 세션이 바뀐 경우: 로그아웃 상태나 새로 로그인한 세션을 지우거나 옮기지 않는다.
+        if (refreshError instanceof SessionChangedError) {
+          return Promise.reject(error);
+        }
         clearSession();
         redirectToLogin(requestUrl);
         return Promise.reject(error);
